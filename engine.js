@@ -19,6 +19,8 @@ const push=e=>{e.id=uid();G.queue.push(e)};
 const money=(n,cat)=>{n=Math.round(n);G.money+=n;G.led[cat]=(G.led[cat]||0)+n;if(n>0)G.inc+=n;else G.exp-=n};
 const pay=(n,cat)=>{if(G.money<n)return false;money(-n,cat);return true};
 // 團體收入：先還清培訓與製作債務，之後依分成比例付給藝人
+// 給星光點：代管中的團打折，不滿一點的存進 G.spf
+const addSp=(n,g)=>{if(g?.ai?.on)n*=D.star.ai;const v=(G.spf||0)+n,w=Math.floor(v+1e-6);G.spf=Math.max(0,v-w);G.sp+=w};
 const earn=(g,n,cat)=>{money(n,cat);if(!g)return;g.total+=n;g.mi=(g.mi||0)+n;if(g.ai?.on){money(-n*.05,'經紀人代管獎金');g.mi-=n*.05}g.debt-=n;if(g.debt<0){money(g.debt*g.cut,'藝人分成');g.mi+=g.debt*g.cut;mem(g).forEach(a=>a.str=cl(a.str-g.cut*4,0,100));g.debt=0}};
 const invest=(g,n)=>{if(g){g.debt+=n;g.mi=(g.mi||0)-n}};
 // 規模成本：粉絲越多，製作與宣傳的行情越高
@@ -90,7 +92,7 @@ function doDay(a){
    if(ac.k=='S'){if(g&&g.debut){addFans(g,(6+gf(g)**.72*.05)*(1+roleSk('pd')/120+roomLv('content')*.2)*(a.tr=='fan'?2:1)*(.6+a.ch/100)/Math.sqrt(g.m.length)*.7);a.pop+=.1}}
    else{const rl=roomLv(A.room),cap=ac.k=='G'||ac.k=='L'?100:a.pf&&STK.includes(A.s)?cl(50+a.pot*30+(a.pf[STK.indexOf(A.s)]-7)*7,50,100):cl(50+a.pot*36,60,100),v=a[A.s],apt=a.pf&&STK.includes(A.s)?.2+a.pf[STK.indexOf(A.s)]*.115:1;
     let gain=.95*apt*a.pot*(rl?1+(rl-1)*.18:.6)*(1+roleSk(A.role)/130)*Math.max(.04,1-v/cap)*(1+cb('train')+dc('juke')*.015+mg('school')*.05)*(G.st.acad?1.15:1)*(G.pol.night?1.2:1)*(!a.gid&&PL('elite')?1+D.pols.elite.g:1)*(a.tr=='hard'?1.2:1)*(ac.k=='L'&&a.tr=='lang'?2:1)*(a.sta<25?.4:1)*(a.str>70?.6:1);
-    const o=Math.floor(v);a[A.s]=Math.min(100,v+gain);if(Math.floor(a[A.s])>o&&(G.sp+=1)&&R()<.6)fx('up',a.id,D.acts[ac.k].n+' +1')}}}
+    const o=Math.floor(v);a[A.s]=Math.min(100,v+gain);const w=Math.floor(a[A.s]);if(w>o){if(Math.floor(w/D.star.step)>Math.floor(o/D.star.step))addSp(D.star.train,grp(a.gid));if(R()<.6)fx('up',a.id,D.acts[ac.k].n+' +1')}}}}
  if(g&&g.proj)ds-=2;
  a.sta=cl(a.sta+ds,0,100);a.str=cl(a.str+dst,0,100);
  if(a.sta<8&&R()<.12){a.off={why:'過勞休養',until:G.day+ri(7,16)};a.str+=5;G.rep=cl(G.rep-2,0,100);log(`${a.n}體力歸零，暫停活動休養。`,'bad');push({k:'info',t:'團員過勞了',x:`${a.n}${a.real?'體力歸零，需要休養一陣子':'因為體力透支被送醫，需要休養一陣子'}。粉絲在網路上要求公司保障休息時間。\n\n名聲 -2。請檢查課表，每週至少留兩天休息。`,aid:a.id})}
@@ -174,7 +176,7 @@ function weekOffers(){
    if(j.solo){const m=live(g);if(!m.length)continue;m.sort((a,b)=>b[j.s]+b.pop-a[j.s]-a.pop);o.aid=m[ri(0,Math.min(1,m.length-1))].id}
    o.d0=freeDay(g,o.days,G.day+ri(2,7),o.aid);G.offers.push(o)}
   if(G.auto||g.ai?.on){let k=0;for(const o of G.offers.filter(o=>o.gid==g.id).sort((a,b)=>b.fee/b.days-a.fee/a.days)){
-    const a=o.aid?[art(o.aid)]:live(g);if(avg(a.map(x=>x.sta))>45&&avg(a.map(x=>x.str))<65&&k+o.days<=3){accept(o.id);k+=o.days}}}}}
+    const a=o.aid?[art(o.aid)]:live(g);if(avg(a.map(x=>x.sta))>45&&avg(a.map(x=>x.str))<65&&k+o.days<=3){o.au=1;accept(o.id);k+=o.days}}}}}
 function freeDay(g,n,d,aid){for(let k=0;k<60;k++,d++){let ok=1;for(let i=0;i<n&&ok;i++){if(cur(g.jobs,d+i)||(g.promo&&d+i<=G.day+g.promo.left&&[3,6].includes((d+i)%7)))ok=0;for(const a of aid?[art(aid)]:mem(g))if(a&&cur(a.jobs,d+i))ok=0}if(ok)return d}return d}
 // 邀約實際會排在哪一天：避開已排定的行程和打歌日
 const offerDay=(o,g=grp(o.gid))=>freeDay(g,o.days,Math.max(o.d0,G.day+1),o.aid);
@@ -184,7 +186,7 @@ function finishJob(g,o,a){
  const ms=a?[a]:live(g),k=avg(ms.map(m=>m[o.s])),f=gf(g),q=.6+k/100*.8+(R()-.5)*.2;
  if(!ms.length){log(`無人能出席「${o.n}」，行程取消。`,'bad');G.rep=cl(G.rep-1,0,100);return}
  earn(g,o.fee*(a?1.2:1),'通告');addFans(g,(25+f**.8*.03)*o.fan*q,o.r);
- ms.forEach(m=>m.pop+=o.fan*.35*(m.tr=='star'?2:1));G.flags.jobs++;G.sp+=3;fx('coin',ms[0].id,'+'+fmt(o.fee));
+ ms.forEach(m=>m.pop+=o.fan*.35*(m.tr=='star'?2:1));G.flags.jobs++;addSp(o.au&&!g.ai?.on?D.star.auto:D.star.job,g);fx('coin',ms[0].id,'+'+fmt(o.fee));
  log(`${a?a.n:g.n}完成「${o.n}」${k>70?'，現場反應熱烈':k<30?'，表現有些生澀':''}。`)}
 
 // ---- 團體 ----
@@ -261,7 +263,7 @@ function drop(g){
  G.rep=cl(G.rep+(q>70?2:q>45?.5:-1)+sum(p.mkt.map(i=>D.mkts[i].rep||0)),0,100);
  const r={g:g.n,gid:g.id,t:p.title,type:T.n,genre:p.genre,concept:p.concept,q:Math.round(q),pt:{song:Math.round(song),dance:Math.round(dance),vis:Math.round(vis),buzz:Math.round(buzz)},scores,copies,stream,nf:Math.round(f-f0),chart,bb,day:G.day,af,debut,luck:luck>1,rep,rush,fr:Math.round(fr*100)};
  if(copies>=(g.best?.copies||0))g.best={t:p.title,copies,q:Math.round(q),day:G.day};g.hm=mem(g).map(a=>({n:a.n,look:a.look}));
- G.sp+=Math.round(q/4);G.releases.unshift(r);G.releases.length>40&&G.releases.pop();if(!g.ai?.on||debut)push({k:'release',r,gid:g.id});
+ addSp(Math.round(q/4),g);G.releases.unshift(r);G.releases.length>40&&G.releases.pop();if(!g.ai?.on||debut)push({k:'release',r,gid:g.id});
  log(`${g.n}${debut?'以':'帶著'}「${p.title}」${debut?'出道':'回歸'}，首週銷量 ${num(copies)} 張。`,'good');
  if(p.mkt.some(i=>D.mkts[i].shady)&&R()<.4-roleSk('pr')/400){G.rep=cl(G.rep-18,0,100);addFans(g,-f*.12);push({k:'info',t:'囤積疑雲爆發',x:`網友發現「${p.title}」凌晨的收聽曲線異常，媒體連日追打，主管機關也介入調查。\n\n名聲 -18，粉絲流失約一成。`,gid:g.id})}}
 function promoDay(g){
@@ -290,7 +292,7 @@ function tourStop(g,t,wait){const v=venue(t.l[t.i]),d0=freeDay(g,t.n,G.day+wait)
 function tourNext(g,t,v,ms,money,sold,seats){
  const T=D.tour,far=t.pv&&t.pv!=v.r;t.rev+=money;t.sold+=sold;t.seats+=seats;ms.forEach(a=>{a.sta=cl(a.sta-T.sta-(far?T.move:0),0,100);a.str=cl(a.str+T.str,0,100)});t.seen[v.r]=1;t.pv=v.r;g.cool[v.r]=G.day+140;
  if(++t.i<t.l.length){tourStop(g,t,T.gap);return}
- for(const r in g.fans)g.fans[r]=Math.round(g.fans[r]*(1+T.fin));G.rep=cl(G.rep+3,0,100);G.sp+=20;G.flags.tours=(G.flags.tours||0)+1;g.tours=(g.tours||0)+1;
+ for(const r in g.fans)g.fans[r]=Math.round(g.fans[r]*(1+T.fin));G.rep=cl(G.rep+3,0,100);addSp(20,g);G.flags.tours=(G.flags.tours||0)+1;g.tours=(g.tours||0)+1;
  log(`${g.n} 完成 ${t.l.length} 站世界巡演！`,'good');if(!g.ai?.on)push({k:'tour',gid:g.id,g:g.n,l:t.l,sold:t.sold,seats:t.seats,rev:t.rev,cost:t.cost,nf:Math.round(gf(g)-t.f0)})}
 function endShow(g){
  const s=g.show,T=s.tour,v=venue(s.vid),ms=live(g);g.show=null;const dm=Math.round(demand(g,v)*(T&&T.seen[v.r]?D.tour.same:1)),up=T?1+D.tour.mul:1,seats=v.cap*s.n,sold=Math.min(seats,dm),rate=sold/seats;if(g.fv)g.fv.fest=0;
@@ -388,7 +390,7 @@ function aceNow(){if(!G.rp?.[0])return 0;if(!G.rb){const l=debuted();if(l.length
 // 小團的逆襲運氣：前期都有，之後只給粉絲不到最強團四分之一的團
 const aceSlip=g=>!isBig(g)&&(!G.rl||gf(g)*AC.weak<Math.max(...debuted().map(gf)))&&R()<AC.slip;
 function clash(g,P,s,need,f){const win=s>need,big=isBig(g),a=aceOf(G.day);let nf=0,w=null;
- if(win&&!P.cw){P.cw=1;w=big?AC.winB:AC.winS;nf=f*w[0]+w[1];if(!big)nf=Math.min(nf,AC.capS);G.sp+=w[2];G.rep=cl(G.rep+w[3],0,100)}
+ if(win&&!P.cw){P.cw=1;w=big?AC.winB:AC.winS;nf=f*w[0]+w[1];if(!big)nf=Math.min(nf,AC.capS);addSp(w[2],g);G.rep=cl(G.rep+w[3],0,100)}
  else if(!win&&(!big||s>88)){const c=big?AC.loseB:AC.loseS;nf=f*c[0]+c[1]}
  if(nf)addFans(g,nf);if(P.cl)return;P.cl=1;log(`${g.n}「${P.title}」撞上 ${a.n}，${win?big?'成功守住一位':'逆襲拿下一位':'一位被搶走'}。`,win?'good':'');
  if(!g.ai?.on)push({k:'clash',win,big,me:Math.round(s),it:win?Math.min(Math.round(s)-1,Math.round(need)):Math.max(Math.round(s)+1,Math.round(need)),nf:Math.round(nf+(win?(f*.015+100)*(P.fr??1):0)),sp:w?.[2]||0,gid:g.id,t:P.title,d:G.day})}
@@ -461,7 +463,7 @@ function awResult(){
  for(const A of D.awards){const rq=aceAw(A),es=G.awE.filter(e=>e.a==A.id&&grp(e.g)).map(e=>{const g=grp(e.g);return{g,s:awScore(g,A)+(R()*2-1)*NZ}}).sort((a,b)=>b.s-a.s);let won=0;
   for(const{g,s}of es){let t='',big=0;if(!won&&s>=Math.max(A.need[2],aceAwN(rq,g))+awDef(A,g)){won=big=1;top[A.id]=g;t=A.id=='gram'?'得獎':'大賞'}else if((s>=A.need[2]+awDef(A,g)&&aceAwN(rq,g)&&(won=1),s>=A.need[1]))t=A.id=='gram'?'入圍':'本賞';else if(awRookie(g)&&A.need[0]!=null&&s>=A.need[0])t='新人獎';
    out.push({c:A.s,star:A.star,t,big,g:g.n,gid:g.id});if(!t)continue;
-   const n=`${A.s} ${t}`;g.aw.push(`第 ${y} 年 ${n}`);G.flags.awards++;if(big){G.trophy[A.id]=(G.trophy[A.id]||0)+1;out.at(-1).nth=G.trophy[A.id];out.at(-1).a=A.id}G.rep=cl(G.rep+(big?1+A.star*.6:.5+A.star*.2),0,100);G.sp+=A.star*(big?15:5);addFans(g,gf(g)*(big?.02+A.star*.012:.006+A.star*.004)+200*A.star)}
+   const n=`${A.s} ${t}`;g.aw.push(`第 ${y} 年 ${n}`);G.flags.awards++;if(big){G.trophy[A.id]=(G.trophy[A.id]||0)+1;out.at(-1).nth=G.trophy[A.id];out.at(-1).a=A.id}G.rep=cl(G.rep+(big?1+A.star*.6:.5+A.star*.2),0,100);addSp(A.star*(big?15:5),g);addFans(g,gf(g)*(big?.02+A.star*.012:.006+A.star*.004)+200*A.star)}
   for(const g of G.groups){const k=g.stk||(g.stk={}),n=k[A.id]||0;k[A.id]=top[A.id]==g?Math.min(3,n+1):Math.max(0,n-1)}}
  G.awE=[];for(const g of G.groups){g.yq=[];g.ysale=0}return out}
 

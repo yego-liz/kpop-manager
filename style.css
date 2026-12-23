@@ -69,3 +69,4 @@ p{margin:4px 0 8px}.dim{color:var(--dim);font-size:15px}.good{color:var(--good)}
 
 .faq>button{display:flex;width:100%;justify-content:space-between;text-align:left;margin-bottom:6px}.faq .ans{padding:2px 8px 14px}
 .nb{display:inline-block}
+.faq .ans h3{margin:12px 0 4px}.faq .ans ul{margin:0;padding-left:1.2em}.faq .ans li{margin:0 0 6px;line-height:1.55}

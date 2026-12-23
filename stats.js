@@ -8,6 +8,7 @@ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v
 let off=!!get(OFF);
 
 const debuted=G=>G.groups.filter(g=>g.debut).length,year=G=>E.date(G.day).y;
+const broke=G=>G.queue.some(q=>q.k=='broke');
 const mins=n=>[`05 玩滿 ${n} 分鐘`,(G,s)=>s.t>=n*60],teams=(n,x)=>[`04 同時有 ${n} 個${x}團`,G=>debuted(G)>=n],years=n=>[`06 玩到第 ${n} 年`,G=>year(G)>=n];
 const STEPS=[
  ['02 走完新手教學',(G,s)=>G.tut>=TUT.length&&!s.k['02 跳過新手教學']],
@@ -16,7 +17,11 @@ const STEPS=[
  teams(2,''),teams(3,'以上的'),teams(5,'以上的'),
  mins(10),mins(30),mins(60),mins(180),
  years(2),years(3),years(5),years(10),
- ['07 拿到全球第一',G=>!!G.ended]];
+ ['07 拿到全球第一',G=>!!G.ended],
+ // s.c：上次檢查時正在危機中。危機結束但沒有破產，才算解除
+ ['08 進入倒閉危機',G=>!!G.crisis],
+ ['09 解除倒閉危機',(G,s)=>s.c&&!G.crisis&&!broke(G)],
+ ['10 破產',G=>broke(G)]];
 
 // 被擋掉、離線或失敗都不影響遊戲，也不重送
 function send(p,t,event){
@@ -46,6 +51,7 @@ function check(){
    const o=runs().find(x=>x.r==s.r);if(o){Object.assign(s.k,o.k);s.t=Math.max(+s.t||0,+o.t||0)}}
   if(!document.hidden)s.t=Math.round(((+s.t||0)+dt)*10)/10;
   for(const[n,f]of STEPS)if(!s.k[n]&&f(G,s)){s.k[n]=1;event(n);dirty=true}
+  s.c=G.crisis?1:0;
   if(dirty||now-kept>1e4){kept=now;keep(s)}
  }catch(e){}}
 

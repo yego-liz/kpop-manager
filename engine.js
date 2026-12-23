@@ -365,7 +365,7 @@ function tick(){
   if(g.end&&d>=g.end){g.end=0;push({k:'choice',ev:'renew',ctx:{gid:g.id},gid:g.id,t:`${g.n} 合約到期`,x:`專屬合約即將屆滿，外界稱為「魔之七年」。要怎麼談？`,opts:[`全力留人（簽約金 ${fmt(renewCost(g))}）`,'照現有條件談，尊重意願','和平解散']})}
  }
  for(const s of G.staff){if(s.cd>0)s.cd--;s.sk=Math.min(99,s.sk+.012*(1+roomLv('office')*.2));if(s.study&&--s.study==0){s.sk=Math.min(99,s.sk+ri(3,6));log(`${s.n}進修歸來，能力提升。`,'good')}if(s.task&&--s.task.left<=0)scoutBack(s)}
- if(d%7==0)week();if(d%28==0)month();if(d%336==0)year();
+ if(d%7==0)week();if(d%28==0)month();if(d%336==0)year();crisisDay();
  while(G.mission<D.missions.length&&D.missions[G.mission].ok(G)){const m=D.missions[G.mission++];if(m.r)money(m.r,'目標獎金');log(`達成目標：${m.t}${m.r?`（+${fmt(m.r)}）`:''}`,'good');push({k:'goal',t:m.t,r:m.r,next:D.missions[G.mission]?.t})}
  if(d%336==280&&awGroups().length){awAuto(true);if(awGroups().some(g=>!g.ai?.on))push({k:'awsel'})}
  if(!G.ended&&rank()==1){G.ended=true;push({k:'end'})}}
@@ -446,7 +446,18 @@ function month(){
  for(const g of G.groups){(g.mh=g.mh||[]).push(Math.round(g.mi||0));g.mh.length>12&&g.mh.shift();g.mi=0}
  G.hist.push({inc:G.inc,exp:G.exp,f:Math.round(f),v:value()});G.hist.length>180&&G.hist.shift();G.lastLed=G.led;G.led={};G.inc=0;G.exp=0;
  for(const r of G.rivals)r.v*=1+(R()*.018-.002);G.rivals.sort((a,b)=>b.v-a.v);
- if(G.money<0){const n=Math.ceil((-G.money+15000)/5000)*5000;G.bail++;G.flags.bailDay=G.day;G.money+=n;if(G.bail==1){G.rep=cl(G.rep-10,0,100);push({k:'info',t:'投資人伸出援手',x:`公司帳戶見底，一位老朋友投資了 ${fmt(n)}，不用還，但只有這一次。\n\n名聲 -10。`})}else{G.loan+=n;G.rep=cl(G.rep-10,0,100);push({k:'info',t:'向銀行緊急貸款',x:`資金周轉不靈，公司借了 ${fmt(n)}，每月利息 1%。可以在「經營」分頁還款。`})}}}
+ if(G.money<0&&!G.crisis){const n=Math.ceil((-G.money+15000)/5000)*5000;G.bail++;G.flags.bailDay=G.day;G.money+=n;if(G.bail==1){G.rep=cl(G.rep-10,0,100);push({k:'info',t:'投資人伸出援手',x:`公司帳戶見底，一位老朋友投資了 ${fmt(n)}，不用還，但只有這一次。\n\n名聲 -10。`})}else{G.loan+=n;G.rep=cl(G.rep-10,0,100);const K=D.crisis,on=G.day>K.safe;if(on)G.el=(G.el||0)+1;
+  if(on&&G.el>=K.loans){G.crisis={d:G.day,hold:0,end:G.day+K.days,cap:Math.floor(G.loan*(1-K.cut))};log('公司進入倒閉危機！','bad');push({k:'crisis',n})}
+  else push({k:'info',t:'向銀行緊急貸款',x:`資金周轉不靈，公司借了 ${fmt(n)}，每月利息 1%。可以在「經營」分頁還款。\n\n${on?`這是第 ${G.el} 次，滿 ${K.loans} 次就會進入倒閉危機。`:`第 1 年的緊急貸款不計次，第 2 年起累積 ${K.loans} 次會進入倒閉危機。`}`})}}}
+// ---- 倒閉危機 ----
+// 剩幾天要達標（已扣掉達標後要撐的天數）
+const crisisLeft=()=>G.crisis?G.crisis.end-D.crisis.hold-G.day:0,crisisNeed=()=>G.crisis?Math.max(0,G.loan-G.crisis.cap):0;
+const crisisOk=()=>!!G.crisis&&G.money>=0&&!crisisNeed(),crisisHold=()=>G.crisis?D.crisis.hold-(G.crisis.hold||0):0;
+function crisisPay(){repay(crisisNeed());return crisisOk()}
+// 過了達標期限，只要沒達標就來不及撐滿，直接倒閉。沒有 hold 的是改規則前的存檔，至少留 30 天達標
+function crisisDay(){const c=G.crisis;if(!c)return;if(c.hold==null){c.hold=0;c.end=Math.max(c.end,G.day+D.crisis.hold+30)}const n=crisisLeft();
+ if(crisisOk()){c.hold=(c.hold||0)+1;if(c.hold<D.crisis.hold)return;G.crisis=null;G.el=0;G.queue=G.queue.filter(e=>e.k!='crisis');log('公司撐過了倒閉危機。','good');push({k:'info',t:'危機解除',x:`公司連續撐過 ${D.crisis.hold} 天，銀行答應繼續往來。緊急貸款的次數重新計算。`});return}
+ const cut=c.hold>0;c.hold=0;if(n<=0){G.crisis=null;G.queue=G.queue.filter(e=>e.k!='crisis');push({k:'broke'})}else if(cut||n==30||n==10){G.queue=G.queue.filter(e=>e.k!='crisis');push({k:'crisis',cut})}}
 function year(){
  for(const a of G.artists){a.age++;if(a.g=='m'&&a.nat=='kr'&&!a.army&&a.age>=(a.delay?29:28)){a.army=1;push({k:'choice',ev:'army',ctx:{aid:a.id},aid:a.id,t:`${a.n}收到入伍通知`,x:`${a.n}今年 ${a.age} 歲，必須履行兵役，為期約一年半。`,opts:a.delay?['歡送入伍']:['歡送入伍','申請延期一年']})}}
  const had=awGroups().length,aw=awResult(),w=aw.filter(x=>x.t);
@@ -506,6 +517,6 @@ function repay(n){n=Math.max(0,Math.min(n,G.loan,G.money));G.loan-=n;G.money-=n}
 // ---- 格式 ----
 const num=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 億':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:1)+' 萬':Math.round(n).toLocaleString('en-US')};
 const fmt=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 兆':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:a>=1e5?1:2)+' 億':Math.round(n).toLocaleString('en-US')+' 萬'};
-return{tourVs,tourOff,tourPlan,startTour,hofOf,SIN,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
+return{crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
 })();
 if(typeof module!='undefined')module.exports=E;

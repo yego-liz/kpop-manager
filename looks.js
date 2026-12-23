@@ -8,7 +8,7 @@ const LOOKS=Object.fromEntries(`Karina 0a1m,Winter zs0,Giselle 1a1e,寧寧 0d0,�
 金采源 0e1,Sakura 4j0,許允眞 6d1e,Kazuha 0b2,洪恩採 1b0,Minji 0a0,Hanni 0b0,Danielle 2d2m,Haerin 0c1
 Jennie 1d1e,Jisoo 0a2,Rosé 3a2,Lisa 3b0e,娜璉 1c0,定延 yf0,Momo 0b0,Sana yd2,志效 1f0,Mina 0a2m,多賢 0j2,彩瑛 0f0m,子瑜 0a0
 禮志 0g1,Lia 2d2,留眞 0f1,彩領 xc1,有娜 0a1,薇娟 1c0,Minnie 0b1,小娟 3b1e,雨琦 3f0,舒華 0a0
-Irene 0d0,瑟琪 xb1,Wendy 3j0,Joy 1d2,Yeri 2j0,海嫄 1a2,Lily yd0,薛侖娥 0a0,BAE 3B1,智佑 xf1,圭珍 0h0
+Irene 0d0,瑟琪 xb1,Wendy 3j0,Joy 1d2,Yeri 2j0,海嫄 1a2,Lily yd0,薛侖娥 2d2,BAE 3B1,智佑 xf1,圭珍 0h0
 雅賢 0a1,Ruka 0g1,Asa 3j0,Pharita 0d0,Rami 1c0,玧我 yc2,慜柱 0c0,Moka 1b0,沅禧 0j0
 Natty 0d1te,Belle 1c0,Julie 3a1e,Haneul 0b0,蒔恩 1c2,Isa 0f1,勢銀 ya0,潤 0b0,Sumin 1f1
 沈小婷 0a1,金采炫 1j0,金多娟 0e0,太妍 3j2,潤娥 1d2,孝淵 3g1e,Yuri 0a2t,徐玄 1c0,Tiffany 6d2,IU 1j0,請夏 0g1,宣美 0c1
@@ -34,11 +34,11 @@ HeeJin 0b0,HaSeul 0f2,Kim_Lip 3c1,JinSoul 3a0,Choerry 8c2,CHUU 1j2,全昭彌 3d1
 文秀雅 0f1,金秀炫 0c0,Haram 1v2,Sheon 0a1,金始玧 1x1,Haruna 0b0,Juun 0s1,A-na 1c0,Ian 0a0,Ye-on 1t2,Ella 2v0,Chiquita 0t0,Sunny 2u2,Woni 0b2,Liv 0c0,Minami 3v1m,May 0f2,Zena 0a0
 姜昇潤 0o1,李昇勳 0q1,金秦禹 1l0,ZICO 0n1e,姜丹尼爾 4l2m,WOODZ 0r1e,朴宰範 0n2e`.split(/[,\n]/).map(s=>{const i=s.lastIndexOf(' '),c=s.slice(i+1);return[s.slice(0,i).replace('_',' '),{h:'0123456789xyzwvu'.indexOf(c[0]),hs:c[1],e:+(c.match(/[012]/g).slice(/[012]/.test(c[0])?1:0)[0]||0),x:c.slice(2).replace(/\d/g,'')}]}));
 // 臉部特徵：v 尖下巴 o 圓臉 w 方下顎 s 單眼皮細長眼 b 大眼 k 濃眉 l 豐唇 d 酒窩 n 高鼻梁
-const FACE={v:'金地雄,Nakyoung,Minami,Zena,文秀雅,Karina,張員瑛,Lisa,留眞,有娜,瑟琪,鉉辰,V,泰民,泰容,THE 8,泳勳,元彬,Felix,車銀優,YooA,Xinyu,伯賢,星和,G-DRAGON,Key,TEN,Sakura,李娜炅,潤娥,Giselle,禮志,Irene,楷燦,肖俊,Arin,Jennie,悠太,Athena,賢在,Yoonchae',
+const FACE={v:'薛侖娥,金地雄,Nakyoung,Minami,Zena,文秀雅,Karina,張員瑛,Lisa,留眞,有娜,瑟琪,鉉辰,V,泰民,泰容,THE 8,泳勳,元彬,Felix,車銀優,YooA,Xinyu,伯賢,星和,G-DRAGON,Key,TEN,Sakura,李娜炅,潤娥,Giselle,禮志,Irene,楷燦,肖俊,Arin,Jennie,悠太,Athena,賢在,Yoonchae',
 o:'乾鎬,金采湲,Kaede,May,金采嬿,Sunny,Winter,寧寧,安兪眞,秋天,Rei,李瑞,Jisoo,Jennie,志效,多賢,Wendy,海嫄,蒔恩,太妍,IU,Jimin,彰彬,勝寬,D.O.,溫流,大聲,Mark,沅禧,雅賢,金采源,洪恩採,朴池原,效定,CHUU,I.N,禎元,Rosé,Hanni,金采炫,昇玟,Han,厲旭,神童,梁耀燮,鍾浩,銀河,叡源,Rora,韓昇延,惠仁,成淏,炤熙,Ryo,崔玹碩,MJ,元弼,頌樂,薇娟,娜璉',
 w:'RM,Jin,Jungkook,S.COUPS,玟奎,世勳,KAI,珉豪,太陽,Jackson,Shownu,帝努,呂尚,成燦,傘,始源,尹斗俊,朴乾旭,朴宰範,Bang Chan,燦烈,姜丹尼爾,ZICO,李起光,秀彬,潤浩,珍榮,JAY B,Jay,金奎彬,上淵,Johnny,雲鶴,旼琦,Woochan,章昊,銀赫,晟鎮,度云',
 s:'CHEN,RM,SUGA,Jimin,禮志,瑟琪,Hoshi,圓佑,泰民,KAI,小娟,Bang Chan,志晟,XIUMIN,太陽,大聲,SinB,Hanni,Woozi,I.N,孝淵,志薰,Haerin,傘,Jay,朴宰範,G-DRAGON,Young K,BIBI,玟星,梁耀燮,CL,銀赫,輝人,銀河,Dami,Yoshi,WOODZ,NI-KI,成淏',
-b:'乾鎬,金秀珉,Kaede,Ella,Nakyoung,Liv,Karina,張員瑛,IU,D.O.,Jisoo,有娜,燦烈,珉豪,Haerin,Winter,泰容,Jungkook,Lisa,子瑜,娜璉,Kazuha,V,Lia,瑟琪,慜柱,Rami,車銀優,然竣,Vernon,Joshua,渽民,悠太,太妍,Yeri,Manon,Lara,Sophia,善禹,Chanelle,Dara,Xinyu,Arin,Danielle,尹產賀,楷燦,太顯,杋圭,休寧凱,Tarzzan,Haruto',
+b:'薛侖娥,乾鎬,金秀珉,Kaede,Ella,Nakyoung,Liv,Karina,張員瑛,IU,D.O.,Jisoo,有娜,燦烈,珉豪,Haerin,Winter,泰容,Jungkook,Lisa,子瑜,娜璉,Kazuha,V,Lia,瑟琪,慜柱,Rami,車銀優,然竣,Vernon,Joshua,渽民,悠太,太妍,Yeri,Manon,Lara,Sophia,善禹,Chanelle,Dara,Xinyu,Arin,Danielle,尹產賀,楷燦,太顯,杋圭,休寧凱,Tarzzan,Haruto',
 k:'金地雄,宋旻浩,D.O.,珉豪,始源,玟奎,S.COUPS,V,Jin,子瑜,Vernon,燦烈,安兪眞,傘,成燦,石馬修,車銀優,尹斗俊,Jake,BamBam,KAI,Danielle,Lara,Jackson,Jungkook,成訓,賢在,休寧凱,朴乾旭,Leehan,元彬,珍榮,在玹,DK,Anton,雨琦',
 l:'Jin,華莎,Jimin,許允眞,Jennie,鉉辰,KAI,D.O.,旼琦,Karina,宣美,Natty,Julie,有娜,Manon,渽民,Lara,CL,BIBI,Kazuha,泰民,伯賢,友榮,然竣,世勳',
 d:'成玹,Kaede,RM,LAY,在玹,彰彬,志效,杋圭,秀彬,Irene,I.N,玟奎,成韓彬,海嫄,利特,朴池原,Hanni,溫流',

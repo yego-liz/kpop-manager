@@ -53,12 +53,13 @@ const wage=s=>Math.round((130+s.sk*3.4+Math.max(0,s.sk-45)**1.7*1.1)*(1+G.office
 const pscore=a=>avg([a.vo,a.da,a.ra,a.vi,a.ch].sort((x,y)=>y-x).slice(0,3));
 // 四維平均：聲樂、舞蹈、饒舌、視覺。35 可出道、45 即戰力（門檻依 test/debut.js 模擬訂定）
 const quad=a=>(a.vo+a.da+a.ra+a.vi)/4;
-const signFee=a=>Math.round((100+pscore(a)**1.6*1.2*a.pot)/10)*10;
+const PL=k=>G.pol[k]?D.pols[k]:null;
+const signFee=a=>Math.round((100+pscore(a)**1.6*1.2*a.pot)*(1+(PL('elite')?.c||0))/10)*10;
 
 function create(name){
  G={v:2,uid:0,name:name||'星途娛樂',day:0,money:60000,rep:50,office:0,rooms:[{t:'office',lv:1,x:0,y:0},{t:'dance',lv:1,x:4,y:0}],deco:[{t:'plant',x:0,y:7}],sp:0,cmb:[],seen:{},evl:[],tips:{},tut:0,staff:[],artists:[],cands:[],groups:[],offers:[],log:[],queue:[],
   rel:{tv:10,brand:5,fest:15,sea:0,digi:10},st:{},rivals:D.rivals.map(([n,v])=>({n,v})),hist:[],led:{},lastLed:{},inc:0,exp:0,releases:[],known:{},
-  trend:{g:0,c:0},sched:'VDVDAXX',mission:0,loan:0,bail:0,ended:false,pol:{date:false,night:false},auto:true,flags:{jobs:0,wins:0,shows:0,awards:0,disband:0},mega:{},subs:[],trophy:{},awE:[]};
+  trend:{g:0,c:0},sched:'VDVDAXX',mission:0,loan:0,bail:0,ended:false,pol:{},auto:true,flags:{jobs:0,wins:0,shows:0,awards:0,disband:0},mega:{},subs:[],trophy:{},awE:[]};
  newTrend();scan(true);
  const s=mkStaff('scout',22,28),m=mkStaff('mgr',24,30);G.staff.push(s,m);
  for(const g of['f','f']){const a=mkArtist({g,sk:20});a.pot=Math.max(a.pot,1);G.artists.push(a)}
@@ -80,7 +81,7 @@ function doDay(a){
  const ac=activity(a),g=a.gid&&grp(a.gid),fitF=(1.35-a.fit/160)*(a.tr=='frail'?1.25:1)*careK();
  let ds=4+roomLv('cafe')*1.5+cb('sta')+dc('vend')*.5+dc('onggi')*.5+dc('sofa')*.2,dst=-.6-roomLv('care')*.7-roleSk('care')*.012-cb('calm')-dc('plant')*.15-dc('sofa')*.2;
  if(g&&mem(g).some(x=>x.tr=='sunny'))dst-=.6;
- if(G.pol.date)dst+=.4;
+ dst+=(PL('img')?.str||0)+(PL('save')?.str||0);
  if(ac.k=='off'){a.sta=cl(a.sta+12,0,100);a.str=cl(a.str-5,0,100);if(a.off.until<=G.day){log(`${a.n}${a.off.why=='兵役'?'退伍':'恢復活動'}了！`,'good');a.off=null}return}
  if(ac.k=='job'||ac.k=='show'){ds-=17*fitF;dst+=3.2;a.pop+=.15}
  else{const A=D.acts[ac.k];
@@ -88,7 +89,7 @@ function doDay(a){
   else{ds+=A.sta*fitF;dst+=A.str*(a.tr=='hard'?1.2:1)*(G.pol.night?1.25:1);
    if(ac.k=='S'){if(g&&g.debut){addFans(g,(6+gf(g)**.72*.05)*(1+roleSk('pd')/120+roomLv('content')*.2)*(a.tr=='fan'?2:1)*(.6+a.ch/100)/Math.sqrt(g.m.length)*.7);a.pop+=.1}}
    else{const rl=roomLv(A.room),cap=ac.k=='G'||ac.k=='L'?100:a.pf&&STK.includes(A.s)?cl(50+a.pot*30+(a.pf[STK.indexOf(A.s)]-7)*7,50,100):cl(50+a.pot*36,60,100),v=a[A.s],apt=a.pf&&STK.includes(A.s)?.2+a.pf[STK.indexOf(A.s)]*.115:1;
-    let gain=.95*apt*a.pot*(rl?1+(rl-1)*.18:.6)*(1+roleSk(A.role)/130)*Math.max(.04,1-v/cap)*(1+cb('train')+dc('juke')*.015+mg('school')*.05)*(G.st.acad?1.15:1)*(G.pol.night?1.2:1)*(a.tr=='hard'?1.2:1)*(ac.k=='L'&&a.tr=='lang'?2:1)*(a.sta<25?.4:1)*(a.str>70?.6:1);
+    let gain=.95*apt*a.pot*(rl?1+(rl-1)*.18:.6)*(1+roleSk(A.role)/130)*Math.max(.04,1-v/cap)*(1+cb('train')+dc('juke')*.015+mg('school')*.05)*(G.st.acad?1.15:1)*(G.pol.night?1.2:1)*(!a.gid&&PL('elite')?1+D.pols.elite.g:1)*(a.tr=='hard'?1.2:1)*(ac.k=='L'&&a.tr=='lang'?2:1)*(a.sta<25?.4:1)*(a.str>70?.6:1);
     const o=Math.floor(v);a[A.s]=Math.min(100,v+gain);if(Math.floor(a[A.s])>o&&(G.sp+=1)&&R()<.6)fx('up',a.id,D.acts[ac.k].n+' +1')}}}
  if(g&&g.proj)ds-=2;
  a.sta=cl(a.sta+ds,0,100);a.str=cl(a.str+dst,0,100);
@@ -101,10 +102,10 @@ const CAP={kr:2.5e6,jp:4e6,sea:1.1e7,we:1.6e7}; // 單一團體在各市場的�
 // 全團外語平均帶來的海外漲粉加成，只加不扣，滿分 +30%
 const langAvg=ms=>ms.length?avg(ms.map(a=>a.la)):0,langK=ms=>1+langAvg(ms)*.003;
 function addFans(g,n,bias){
- n*=(.7+G.rep/160)*(n>0?1+mg('media')*.04:1);const ms=mem(g),w={kr:.62,jp:.13,sea:.17,we:.08},la=langAvg(ms)/100,lk=langK(ms),sz=gf(g);
+ n*=(.7+G.rep/160)*(n>0?(1+mg('media')*.04)*(1+(PL('fan')?.f||0)):1);const ps=PL('sea');const ms=mem(g),w={kr:.62,jp:.13,sea:.17,we:.08},la=langAvg(ms)/100,lk=langK(ms),sz=gf(g);
  w.jp+=ms.filter(a=>a.nat=='jp').length*.05+la*.05;w.sea+=ms.filter(a=>D.zone.sea.includes(a.nat)).length*.05+la*.05;w.we+=ms.filter(a=>D.zone.we.includes(a.nat)).length*.05+la*.1+Math.min(.3,sz/2e7);
  if(sz>5e5)w.kr*=.6;if(bias)w[bias]+=.8;const t=sum(Object.values(w));
- for(const r of RG)g.fans[r]=Math.max(0,g.fans[r]+n*w[r]/t*(n>0?Math.max(0,1-(g.fans[r]/CAP[r]/capK(ms.length))**.6):1)*(n>0&&r!='kr'?lk:1)*(n>0&&r=='jp'&&G.st.japan?1.6:1)*(n>0&&r=='we'&&G.st.usa?1.8:1));g.peak=Math.max(g.peak||0,gf(g))}
+ for(const r of RG)g.fans[r]=Math.max(0,g.fans[r]+n*w[r]/t*(n>0?Math.max(0,1-(g.fans[r]/CAP[r]/capK(ms.length))**.6):1)*(n>0&&r!='kr'?lk:1)*(n>0&&ps?(r=='kr'?1-ps.k:1+ps.o):1)*(n>0&&r=='jp'&&G.st.japan?1.6:1)*(n>0&&r=='we'&&G.st.usa?1.8:1));g.peak=Math.max(g.peak||0,gf(g))}
 
 // ---- 星探 ----
 function sendScout(sid,lid,rep,sex=''){const s=stf(sid),l=D.locs.find(x=>x.id==lid);if(!s||s.task||G.office+1<l.o)return'現在不能派遣';if(!pay(l.c,'星探'))return'資金不足';s.sex=sex;s.task={l:lid,left:l.days,rep:!!rep,g:sex};return''}
@@ -290,8 +291,8 @@ function tourNext(g,t,v,ms,money,sold,seats){
  log(`${g.n} 完成 ${t.l.length} 站世界巡演！`,'good');if(!g.ai?.on)push({k:'tour',gid:g.id,g:g.n,l:t.l,sold:t.sold,seats:t.seats,rev:t.rev,cost:t.cost,nf:Math.round(gf(g)-t.f0)})}
 function endShow(g){
  const s=g.show,T=s.tour,v=venue(s.vid),ms=live(g);g.show=null;const dm=Math.round(demand(g,v)*(T&&T.seen[v.r]?D.tour.same:1)),up=T?1+D.tour.mul:1,seats=v.cap*s.n,sold=Math.min(seats,dm),rate=sold/seats;if(g.fv)g.fv.fest=0;
- const q=avg(ms.map(a=>(a.vo+a.da+a.ch)/3))||10,tix=Math.round(sold*(v.cap<2000?5:v.cap<10000?8:10.5)*.72*(1+mg('arena')*.1)*up),md=Math.round(sold*2.6*up*(1+mg('arena')*.1)*(G.st.stick?1.3:1)*(1+cb('merch'))*(1+roleSk('mkt')/200));
- earn(g,tix,'演唱會');earn(g,md,'周邊');const n0=gf(g);addFans(g,sold*(.06+q/900)+n0*.01*rate,v.r);G.flags.shows++;if(v.id=='dome'&&rate>=.95)G.flags.dome=true;if(rate>.95)G.rep=cl(G.rep+2,0,100);
+ const pf=1-(PL('fan')?.m||0),q=avg(ms.map(a=>(a.vo+a.da+a.ch)/3))||10,tix=Math.round(pf*(1-(PL('cheap')?.t||0))*sold*(v.cap<2000?5:v.cap<10000?8:10.5)*.72*(1+mg('arena')*.1)*up),md=Math.round(pf*sold*2.6*up*(1+mg('arena')*.1)*(G.st.stick?1.3:1)*(1+cb('merch'))*(1+roleSk('mkt')/200));
+ earn(g,tix,'演唱會');earn(g,md,'周邊');const n0=gf(g);addFans(g,(1+(PL('cheap')?.f||0))*sold*(.06+q/900)+n0*.01*rate,v.r);G.flags.shows++;if(v.id=='dome'&&rate>=.95)G.flags.dome=true;if(rate>.95)G.rep=cl(G.rep+2,0,100);
  ms.forEach(a=>{a.pop+=3*rate;a.str=cl(a.str-(T?0:6*rate),0,100)});
  if(!g.ai?.on&&!T)push({k:'show',t:rate>=1?'門票全數售罄！':rate>.6?'演唱會圓滿落幕':'空位有點明顯……',v:v.n,n:s.n,sold,seats,tix,md,nf:Math.round(gf(g)-n0),gid:g.id});log(`${g.n} 在${v.n}演出 ${s.n} 場，售票率 ${Math.round(rate*100)}%。`,rate>.6?'good':'bad');
  if(T)tourNext(g,T,v,ms,tix+md,sold,seats)}
@@ -332,7 +333,7 @@ function applyEff(e,c){
  if(e.sp)G.sp+=e.sp;if(e.sk&&s)s.sk=Math.min(99,s.sk+e.sk);
  if(e.quit){if(s)G.staff=G.staff.filter(x=>x!=s);else if(a&&!a.gid)G.artists=G.artists.filter(x=>x!=a)}}
 function randomEv(){
- const mo=date().m,l=[];for(const k in EVENTS){const v=EVENTS[k];if(G.evl.includes(k)||(v.mo&&!v.mo.includes(mo)))continue;const c=evCtx(v);if(c)l.push([k,c,v.w])}
+ const mo=date().m,l=[];for(const k in EVENTS){const v=EVENTS[k];if(G.evl.includes(k)||(v.mo&&!v.mo.includes(mo)))continue;const c=evCtx(v);if(c)l.push([k,c,v.w*(PL('img')&&D.polNeg.includes(k)?D.pols.img.ev:1)])}
  if(!l.length)return;let t=R()*sum(l.map(x=>x[2])),h=l[l.length-1];for(const x of l){t-=x[2];if(t<=0){h=x;break}}
  const[k,c]=h,v=EVENTS[k];G.evl.push(k);if(G.evl.length>14)G.evl.shift();push({k:'choice',ev:k,ctx:c,t:v.t,x:evTxt(v.x,c),opts:v.o.map(o=>evTxt(o.l,c)),aid:c.aid,gid:c.gid,staff:c.sid})}
 // 每個選項的影響：[{p:成功率文字, s:效果}]
@@ -432,11 +433,11 @@ const buyCost=r=>Math.round(r.v*1.4);
 const buyWait=()=>Math.max(0,(G.buyCd||0)-G.day);
 function buyout(n){const r=G.rivals.find(x=>x.n==n);if(!r)return'';if(G.office<3)return'搬進江南辦公大樓後才能收購';if(buyWait())return`上一筆併購整合中，還要 ${buyWait()} 天`;if(r.v>value()*.5)return'對方規模太大';if(!pay(buyCost(r),'收購'))return'資金不足';G.rivals=G.rivals.filter(x=>x!=r);G.subs.push({n:r.n,v:r.v});G.buyCd=G.day+168;log(`收購${r.n}，納為旗下廠牌！`,'good');return''}
 function month(){
- const f=fans();
- money(-sum(G.staff.map(wage)),'員工薪資');money(-D.offices[G.office].rent,'租金水電');
- money(-G.artists.length*60-Math.round(f**.8*.02),'藝人培訓');
- const rm=sum(G.rooms.map(r=>r?r.lv*25:0));money(-rm,'設施維護');
- if(roomLv('shop'))money(roomLv('shop')*(150+f**.85*.03)*(1+cb('merch')),'周邊');const f1=soft(f,5e6,.75);if(G.st.stick)money(f1*.006,'周邊');if(G.st.bubble)money(f1*.02,'粉絲平台');if(G.st.virtual)money(f1*.02,'數位內容');
+ const f=fans(),kc=1-(PL('save')?.c||0),kf=1-(PL('fan')?.m||0);
+ money(-sum(G.staff.map(wage))*kc,'員工薪資');money(-D.offices[G.office].rent*kc,'租金水電');
+ money((-G.artists.length*60-Math.round(f**.8*.02))*kc,'藝人培訓');
+ const rm=sum(G.rooms.map(r=>r?r.lv*25:0));money(-rm*kc,'設施維護');
+ if(roomLv('shop'))money(kf*roomLv('shop')*(150+f**.85*.03)*(1+cb('merch')),'周邊');const f1=soft(f,5e6,.75);if(G.st.stick)money(kf*f1*.006,'周邊');if(G.st.bubble)money(f1*.02,'粉絲平台');if(G.st.virtual)money(f1*.02,'數位內容');
  for(const g of G.groups)if(g.n_rel)earn(g,Math.round(gf(g)**.88*.03*Math.min(3,1+g.n_rel*.12)*(G.st.pub?1.6:1)),'音源');
  if(mg('park'))money(G.mega.park.inv*.005,'主題樂園');if(G.subs.length)money(sum(G.subs.map(s=>s.v))*.004,'旗下廠牌');
  if(mg('fund'))G.rep=cl(G.rep+mg('fund')*.5,0,100);if(dc('pagoda'))G.rep=cl(G.rep+dc('pagoda')*.3,0,100);
@@ -500,7 +501,10 @@ function rename(g){const hit={};for(const a of[...g.artists,...g.cands]){const n
  const swap=t=>Object.entries(hit).reduce((t,[o,n])=>o.length>1?t.split(o).join(n):t,t),deep=v=>typeof v=='string'?hit[v]||swap(v):Array.isArray(v)?v.map(deep):v&&typeof v=='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,deep(x)])):v;
  if(Object.keys(hit).length){g.log.forEach(l=>l.t=swap(l.t));g.queue=deep(g.queue)}}
 // 舊存檔轉換
-function migrate(g){G=g;rename(g);for(const[k,v]of Object.entries({mega:{},subs:[],trophy:{},awE:[]}))if(!g[k])g[k]=v;
+function migrate(g){G=g;rename(g);
+ // 戀愛禁令改成形象管理守則
+ g.pol=g.pol||{};if('date'in g.pol){if(g.pol.date)g.pol.img=true;delete g.pol.date}
+ for(const[k,v]of Object.entries({mega:{},subs:[],trophy:{},awE:[]}))if(!g[k])g[k]=v;
  // 舊存檔的連霸紀錄屬於公司，依各團得獎紀錄換算成團體自己的
  if(g.streak){const Y=date(g.day).y-1;for(const x of g.groups){x.stk={};for(const A of D.awards){let n=0;for(let y=1;y<=Y;y++)n=(x.aw||[]).includes(`第 ${y} 年 ${A.s} ${A.id=='gram'?'得獎':'大賞'}`)?Math.min(3,n+1):Math.max(0,n-1);if(n)x.stk[A.id]=n}}delete g.streak}
  for(const s of[...g.staff,...(g.hire||[])]){const f=D.staffn.f.some(n=>s.n.endsWith(n)),m=D.staffn.m.some(n=>s.n.endsWith(n));if(f||m)s.look.g=f?'f':'m'}
@@ -510,6 +514,8 @@ function migrate(g){G=g;rename(g);for(const[k,v]of Object.entries({mega:{},subs:
  return g}
 function upOffice(){const o=D.offices[G.office+1];if(!o)return'已是最大據點';if(fans()<o.fans)return`總粉絲要達到 ${num(o.fans)} 才能搬家`;if(!pay(o.c,'據點'))return'資金不足';G.office++;push({k:'move',t:`搬進${o.n}！`,x:`地圖變大了，設施最多 ${o.rooms} 間，可容納 ${o.staff} 名員工、${o.tr} 名藝人與 ${maxGrp()} 個團體。`});log(`公司搬進${o.n}！`,'good');return''}
 function strat(id){const s=D.strats.find(x=>x.id==id);if(G.st[id])return'';if(fans()<s.fans)return'粉絲數不足';if(!pay(s.c,'經營戰略'))return'資金不足';if(id=='ipo'){const v=value()*.15;money(v,'上市募資');G.inc-=Math.round(v);G.rep=cl(G.rep+10,0,100)}if(id=='virtual')G.rep=cl(G.rep-5,0,100);G.st[id]=G.day;log(`啟動經營戰略：${s.n}。`,'good');return''}
+const polOn=()=>Object.keys(D.pols).filter(k=>G.pol[k]);
+function setPol(k){if(!D.pols[k])return'沒有這項政策';if(!G.pol[k]&&polOn().length>=D.polMax)return`最多同時實施 ${D.polMax} 項，請先停用一項`;G.pol[k]=!G.pol[k];return''}
 const borrowMax=()=>Math.max(0,Math.round((20000+value()*.15-G.loan)/1000)*1000);
 function borrow(n){n=Math.min(n,borrowMax());G.loan+=n;G.money+=n}
 function repay(n){n=Math.max(0,Math.min(n,G.loan,G.money));G.loan-=n;G.money-=n}
@@ -517,6 +523,6 @@ function repay(n){n=Math.max(0,Math.min(n,G.loan,G.money));G.loan-=n;G.money-=n}
 // ---- 格式 ----
 const num=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 億':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:1)+' 萬':Math.round(n).toLocaleString('en-US')};
 const fmt=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 兆':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:a>=1e5?1:2)+' 億':Math.round(n).toLocaleString('en-US')+' 萬'};
-return{crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
+return{polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
 })();
 if(typeof module!='undefined')module.exports=E;

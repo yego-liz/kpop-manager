@@ -83,7 +83,7 @@ jobs(){
  <h2>人脈關係</h2><p class="dim">關係達 ${E.FAV_MIN} 就能動用人情，換一次大機會。</p>${Object.entries(D.rel).map(([k,n])=>`<div class="row nw"><span style="width:80px">${n}</span>${bar(G.rel[k])}<b style="width:28px;text-align:right">${Math.round(G.rel[k])}</b></div>`).join('')}<div class="row" style="margin-top:8px">${btn('fav','','動用人情',Object.values(G.rel).some(v=>v>=E.FAV_MIN)?'pri':'',!gs.some(g=>g.debut))}</div>`},
 team(){
  const o=D.offices[G.office];
- return`${autoStop()&&speed?'<p class="tag y" style="margin-bottom:8px;white-space:normal">時間已自動暫停，離開「團隊」後恢復</p>':''}<div class="row"><h2 class="g" style="margin:0">工作團隊（${G.staff.length} / ${o.staff}）</h2>${btn('recruit','','招募員工','pri',G.staff.length>=o.staff)}</div>
+ return`${autoStop()&&speed?'<p class="tag y" style="margin-bottom:8px;white-space:normal">時間已自動暫停，安排好工作或離開「團隊」後恢復</p>':''}<div class="row"><h2 class="g" style="margin:0">工作團隊（${G.staff.length} / ${o.staff}）</h2>${btn('recruit','','招募員工','pri',G.staff.length>=o.staff)}</div>
  ${Object.keys(D.roles).map(r=>{const l=G.staff.filter(s=>s.role==r);return`<h2>${D.roles[r].n}</h2><p class="dim">${D.roles[r].d}${r=='care'&&l.length?`目前活動體力消耗 -${Math.round((1-E.careK())*100)}%。`:''}</p>${l.map(s=>{let t='';
   if(s.study)t=`<span class="tag y">進修中，剩 ${s.study} 天</span>`;else if(r=='scout')t=s.task?`<span class="tag t">${s.task.who?'':'在'}${esc(E.taskN(s.task))}，剩 ${s.task.left} 天</span>${s.task.g?` <span class="tag">${s.task.g=='f'?'女生':'男生'}</span>`:''}${s.task.rep?' <span class="tag">重複派遣</span>':''}`:'<span class="tag">待命中</span>';
   else if(r=='mgr'){const g=E.grp(s.gid);t=`<span class="tag ${g?'t':''}">${g?esc(g.n):'未分配團體'}</span> <span class="tag">${D.mgrFocus[s.focus].n}</span>`}
@@ -179,9 +179,9 @@ function drawModal(top){const o=$('mw').classList.contains('on');$('mw').classLi
  const y=$('md').scrollTop,h=M[modal.k](modal);if($('md')._h!=h){const f=document.activeElement?.dataset,a=f?.a,v=f?.v;if(top)$('md').innerHTML=$('md')._h=h;else render($('md'),h);$('md').scrollTop=top?0:y;if(a&&!top)[...$('md').querySelectorAll('button')].find(b=>b.dataset.a==a&&b.dataset.v==v)?.focus({preventScroll:true})}
  $('app').inert=true;if(!o||top)$('md').focus({preventScroll:true})}
 function next(){modal=null;while(G&&G.queue.length){const e=G.queue[0];if(e.k=='combo'){G.queue.shift();toast(`發現組合「${e.n}」！${e.d}　星光點 +15`,'y');tune([659,784,1047]);continue}if(e.k=='goal'){G.queue.shift();toast(`達成目標：${e.t}${e.r?`　+${fmt(e.r)}`:''}`,'y');tune([523,659,784]);continue}modal=e;if(['release','stage','show','award','dae','end','move','awsel'].includes(e.k))tune([523,659,784,1047]);else beep(440);break}draw(true)}
-function close(){if(!G){open({k:'title'});return}if(modal&&G&&G.queue[0]==modal)G.queue.shift();next()}
+function close(){if(!G){open({k:'title'});return}if(modal?.k=='mgr')teamGo=true;if(modal&&G&&G.queue[0]==modal)G.queue.shift();next()}
 
-// 打開「團隊」安排工作時自動暫停；玩家自己按速度鍵就照常前進，離開分頁後恢復原速。新手教學期間不介入
+// 打開「團隊」安排工作時自動暫停；派完一項工作、玩家自己按速度鍵或離開分頁後，就恢復原速。玩家手動暫停時維持暫停。新手教學期間不介入
 let teamGo=false;
 const autoStop=()=>tab=='team'&&!teamGo&&!!G&&!(G.tut>=0&&G.tut<TUT.length);
 // 常見疑問內文：字串逐句分段，陣列為 [小標, ...重點]
@@ -228,16 +228,16 @@ const A={
   if(v){const l=[];for(let i=0;i<9;i++)for(let j=0;j<9;j++)if(i!=L.genre||j!=L.concept)l.push([i,j,(G.known[i+'-'+j]?D.aff[i][j]:1.2)+(G.trend.g==i)*.5+(G.trend.c==j)*.5+Math.random()*.3]);[o.genre,o.concept]=l.sort((a,b)=>b[2]-a[2])[0]}$('tt')&&($('tt').value='')},
  ai(v){open({k:'ai',id:+v});return 1},aimode(v){const g=E.grp(modal.id);g.ai={on:0,...g.ai,mode:v}},aion(){const g=E.grp(modal.id);if(err(E.setAi(g,!g.ai?.on)))tune([523,659])},
  awsel(){open({k:'awsel'});return 1},aw(v){const[a,g]=v.split(':');err(E.awToggle(a,+g))},awauto(){E.awAuto();tune([523,659])},
- tgt(v){open({k:'tgt',id:+v,g:''});return 1},tgts(v){tgSex=v},sin(){modal.sin=!modal.sin},grest(v){const g=E.grp(+v);if(err(E.restGrp(+v))){toast(`${g.n} 全團休養，體力 +30、壓力 -20`,'y');tune([523,659,784])}},tgtg(v){modal.g=v;$('md').scrollTop=0},tgtok(v){if(err(E.sendTarget(modal.id,v,modal.sin))){tune([523,659]);close();return 1}},
+ tgt(v){open({k:'tgt',id:+v,g:''});return 1},tgts(v){tgSex=v},sin(){modal.sin=!modal.sin},grest(v){const g=E.grp(+v);if(err(E.restGrp(+v))){toast(`${g.n} 全團休養，體力 +30、壓力 -20`,'y');tune([523,659,784])}},tgtg(v){modal.g=v;$('md').scrollTop=0},tgtok(v){if(err(E.sendTarget(modal.id,v,modal.sin))){tune([523,659]);teamGo=true;close();return 1}},
  mega(v){err(E.megaUp(v))&&tune([392,523,659])},buy(v){const r=G.rivals.find(x=>x.n==v);open({k:'confirm',t:`收購${v}？`,x:`花費 ${fmt(E.buyCost(r))}。對方會從排行榜消失，成為你的旗下廠牌，每月上繳約 ${fmt(r.v*.004)}。`,act:'buyok',v,y:'確定收購'});return 1},buyok(v){if(err(E.buyout(v)))tune([523,659,784,1047]);close();return 1},
  tour(v){open({k:'tourplan',id:+v,n:2,l:[]});return 1},tn(v){modal.n=+v},tadd(v){modal.l.push(v)},tdel(v){modal.l.splice(+v,1)},tup(v){const l=modal.l,i=+v;[l[i-1],l[i]]=[l[i],l[i-1]]},tgo(){if(err(E.startTour(modal.id,modal.l,modal.n))){tune([523,659,784]);close();return 1}},
  show(v){open({k:'concert',id:+v,n:1});return 1},shn(v){modal.n=+v},shok(v){if(err(E.startShow(modal.id,v,modal.n))){tune([523,659]);close();return 1}},
  gset(v){open({k:'gset',id:+v});return 1},cut(v){E.grp(modal.id).cut=+v},lead(v){E.grp(modal.id).lead=+v},disband(){if(modal.sure){E.disband(modal.id);close();return 1}modal.sure=1},
  auto(){G.auto=!G.auto},acc(v){err(E.accept(+v))&&beep(700)},rej(v){E.reject(+v)},
- recruit(){open({k:'recruit',r:['ar','train','mkt','style','pd','mgr','pr','care','scout'].find(r=>!G.staff.some(s=>s.role==r))||'mgr'});return 1},role(v){modal.r=v},chan(v){err(E.recruit(modal.r,+v))},hire(v){E.hire(+v);tune([523,784]);close();return 1},nohire(){G.hire=null},
- scout(v){open({k:'scout',id:+v,rep:false});return 1},rep(){modal.rep=!modal.rep},sex(v){modal.sex=v},go(v){if(err(E.sendScout(modal.id,v,modal.rep,modal.sex??E.stf(modal.id).sex??''))){beep(700);close();return 1}},
+ recruit(){open({k:'recruit',r:['ar','train','mkt','style','pd','mgr','pr','care','scout'].find(r=>!G.staff.some(s=>s.role==r))||'mgr'});return 1},role(v){modal.r=v},chan(v){err(E.recruit(modal.r,+v))},hire(v){E.hire(+v);tune([523,784]);teamGo=true;close();return 1},nohire(){G.hire=null},
+ scout(v){open({k:'scout',id:+v,rep:false});return 1},rep(){modal.rep=!modal.rep},sex(v){modal.sex=v},go(v){if(err(E.sendScout(modal.id,v,modal.rep,modal.sex??E.stf(modal.id).sex??''))){beep(700);teamGo=true;close();return 1}},
  mgr(v){open({k:'mgr',id:+v});return 1},mgrg(v){E.stf(modal.id).gid=+v},focus(v){E.stf(modal.id).focus=v},mact(v){err(E.mgrAct(modal.id,v))&&tune([523,659])},
- study(v){err(E.study(+v))},fire(v){const s=E.stf(+v);open({k:'confirm',t:`解聘${s.n}？`,x:`需要支付兩個月薪水作為資遣費（${fmt(E.wage(s)*2)}）。`,act:'fireok',v,y:'確定解聘'});return 1},fireok(v){E.fire(+v);close();return 1},
+ study(v){if(err(E.study(+v)))teamGo=true},fire(v){const s=E.stf(+v);open({k:'confirm',t:`解聘${s.n}？`,x:`需要支付兩個月薪水作為資遣費（${fmt(E.wage(s)*2)}）。`,act:'fireok',v,y:'確定解聘'});return 1},fireok(v){E.fire(+v);teamGo=true;close();return 1},
  build(){open({k:'build'});return 1},bok(v){close();Scene.place(v);draw();return 1},uproom(v){err(E.upRoom(+v))&&tune([392,523])},
  sell(){if(modal.sure){E.sellObj(modal.o);close();return 1}modal.sure=1},
  move(){if(err(E.upOffice())){view();close();return 1}},strat(v){err(E.strat(v))&&tune([523,659,784])},pol(v){err(E.setPol(v))},

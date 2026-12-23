@@ -79,13 +79,13 @@ function activity(a,d=G.day){
 const careK=()=>1-Math.min(1,roleSk('care')/100)*.2;
 function doDay(a){
  const ac=activity(a),g=a.gid&&grp(a.gid),fitF=(1.35-a.fit/160)*(a.tr=='frail'?1.25:1)*careK();
- let ds=4+roomLv('cafe')*1.5+cb('sta')+dc('vend')*.5+dc('onggi')*.5+dc('sofa')*.2,dst=-.6-roomLv('care')*.7-roleSk('care')*.012-cb('calm')-dc('plant')*.15-dc('sofa')*.2;
+ let ds=4+roomLv('cafe')*1.5+cb('sta')+dc('vend')*.5+dc('onggi')*.5+dc('sofa')*.2,S=D.stress,dst=-a.str*(roomLv('care')*S.room+roleSk('care')*S.care)-cb('calm')-dc('plant')*.15-dc('sofa')*.2;
  if(g&&mem(g).some(x=>x.tr=='sunny'))dst-=.6;
  dst+=(PL('img')?.str||0)+(PL('save')?.str||0);
  if(ac.k=='off'){a.sta=cl(a.sta+12,0,100);a.str=cl(a.str-5,0,100);if(a.off.until<=G.day){log(`${a.n}${a.off.why=='兵役'?'退伍':'恢復活動'}了！`,'good');a.off=null}return}
  if(ac.k=='job'||ac.k=='show'){ds-=17*fitF;dst+=3.2;a.pop+=.15}
  else{const A=D.acts[ac.k];
-  if(ac.k=='X'){ds+=A.sta*(1+roomLv('dorm')*.18+cb('rest'))*(a.tr=='sleepy'?1.4:1);dst+=A.str*(1+roomLv('dorm')*.1)}
+  if(ac.k=='X'){ds+=A.sta*(1+roomLv('dorm')*.18+cb('rest'))*(a.tr=='sleepy'?1.4:1);dst-=(S.rest+S.pct*a.str)*(1+roomLv('dorm')*S.dorm)}
   else{ds+=A.sta*fitF;dst+=A.str*(a.tr=='hard'?1.2:1)*(G.pol.night?1.25:1);
    if(ac.k=='S'){if(g&&g.debut){addFans(g,(6+gf(g)**.72*.05)*(1+roleSk('pd')/120+roomLv('content')*.2)*(a.tr=='fan'?2:1)*(.6+a.ch/100)/Math.sqrt(g.m.length)*.7);a.pop+=.1}}
    else{const rl=roomLv(A.room),cap=ac.k=='G'||ac.k=='L'?100:a.pf&&STK.includes(A.s)?cl(50+a.pot*30+(a.pf[STK.indexOf(A.s)]-7)*7,50,100):cl(50+a.pot*36,60,100),v=a[A.s],apt=a.pf&&STK.includes(A.s)?.2+a.pf[STK.indexOf(A.s)]*.115:1;

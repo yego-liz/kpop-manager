@@ -10,7 +10,7 @@ acts:{
  G:{n:'健身',s:'fit',sta:-9,str:-2,room:'gym',role:'care',d:'提升體能，行程更耐操'},
  L:{n:'外語',s:'la',sta:-5,str:3,room:'meeting',role:'mgr',d:'全團外語平均越高，海外漲粉越多'},
  S:{n:'直播',s:null,sta:-5,str:2,room:'content',role:'pd',d:'出道後直播營業，每天穩定漲粉'},
- X:{n:'休息',s:null,sta:32,str:-11,room:'dorm',role:'care',d:'恢復體力、降低壓力'}},
+ X:{n:'休息',s:null,sta:32,str:0,room:'dorm',role:'care',d:'恢復體力。壓力越高，休息降得越多'}},
 presets:{
  '均衡培訓':'VDRAMXX','唱跳特訓':'VDVDGXX','饒舌舞蹈':'RDRDGXX','營業模式':'VDSASXX','出道衝刺':'VDRDMAX','調養生息':'XVXDXXX'},
 roles:{
@@ -110,6 +110,8 @@ concepts:['清純','帥氣女力／硬派','校園青春','暗黑世界觀','夏
 aff:['222232111','130101302','112011123','121312110','212121132','113211210','312002012','223021122','121030212'].map(s=>[...s].map(Number)),
 // 倒閉危機：safe 天內的緊急貸款不計次，之後第 loans 次進入危機，共 days 天，要還掉 cut 比例的貸款並連續撐 hold 天，所以最晚要在 days-hold 天內達標；born 破產後重生的加成
 crisis:{safe:336,loans:3,days:90,cut:.1,hold:28,born:{m:10000,sp:30}},
+// 壓力：休息一天降 rest+目前壓力×pct（宿舍每級再多 dorm）；諮商室每級、健康管理師每點能力，每天按目前壓力的比例降
+stress:{rest:2.5,pct:.1,dorm:.05,room:.004,care:.00015},
 // 公司政策：最多同時開 polMax 個；img 會讓 polNeg 的負面事件機率乘上 ev
 polMax:2,pols:{
  img:{n:'形象管理守則',good:'團體負面事件減半',bad:'全員每天壓力 +0.4',ev:.5,str:.4},
@@ -117,7 +119,7 @@ polMax:2,pols:{
  sea:{n:'海外優先',good:'海外漲粉 +20%',bad:'韓國漲粉 -20%',o:.2,k:.2},
  cheap:{n:'平價門票',good:'演唱會漲粉 +50%',bad:'票價 -10%',t:.1,f:.5},
  elite:{n:'菁英練習生',good:'練習生訓練效果 +20%',bad:'簽約金 +20%',g:.2,c:.2},
- save:{n:'節約營運',good:'每月固定支出 -10%',bad:'全員每天壓力 +1.8',c:.1,str:1.8},
+ save:{n:'節約營運',good:'每月固定支出 -10%',bad:'全員每天壓力 +0.6',c:.1,str:.6},
  night:{n:'深夜加練',good:'訓練效果 +20%',bad:'上課和直播的壓力 +25%'}},
 polNeg:['plag','truck','airport','ticket','album','hack','leak'],
 types:[

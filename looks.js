@@ -4,7 +4,7 @@
 //      k短瀏海 l逗號瀏海 m中分短髮(男) n露額 o狼尾 p捲髮 q側分 r及肩長髮(男)
 //      s長直八字瀏海 t長直空氣瀏海 u側分短髮 v長捲八字瀏海 w長捲齊瀏海 x及肩八字瀏海 y極短髮(女) z長捲空氣瀏海 A空氣瀏海短髮 B捲短髮
 // 眼型 0圓眼 1貓眼 2下垂笑眼；特徵 m痣 f雀斑 g眼鏡 r蝴蝶結 e耳環 t小麥膚色 c帽子
-const LOOKS=Object.fromEntries(`Karina 0a1m,Winter zs0,Giselle 1a1e,寧寧 0d0,張員瑛 0d0r,安兪眞 1c2,秋天 1f0,Rei 4h0,Liz 3b0,李瑞 0c0
+const LOOKS=Object.fromEntries(`Karina 0b1m,Winter zs0,Giselle 1a1e,寧寧 0d0,張員瑛 0d0r,安兪眞 1c2,秋天 1f0,Rei 4h0,Liz 3b0,李瑞 0c0
 金采源 0e1,Sakura 4j0,許允眞 6d1e,Kazuha 0b2,洪恩採 1b0,Minji 0a0,Hanni 0b0,Danielle 2d2m,Haerin 0c1
 Jennie 1d1e,Jisoo 0a2,Rosé 3a2,Lisa 3b0e,娜璉 1c0,定延 yf0,Momo 0b0,Sana yd2,志效 1f0,Mina 0a2m,多賢 0j2,彩瑛 0f0m,子瑜 0a0
 禮志 0g1,Lia 2d2,留眞 0f1,彩領 xc1,有娜 0a1,薇娟 1c0,Minnie 0b1,小娟 3b1e,雨琦 3f0,舒華 0a0

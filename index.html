@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>上輩子糊到解散，這輩子我要拿大賞</title>
+<meta name="description" content="像素風經營模擬遊戲，玩家扮演韓國娛樂公司社長，派星探挖掘練習生、安排每週課表、組團出道、製作新歌、在斜角俯瞰的公司地圖自由擺放設施、讓經紀人談通告並舉辦演唱會，目標是全球第一。A Kairosoft-style pixel tycoon game about running a K-pop agency, with secretary-guided tutorial, random events with visible effects, and an isometric office map where facilities are placed freely.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fusion-pixel-12px-proportional-tc@5.3.0/index.css">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="app">
+<section id="sc" aria-label="公司地圖"><canvas id="cv"></canvas></section>
+<header id="hud"><h1 id="nm">上輩子糊到解散，這輩子我要拿大賞</h1><div class="v"><b id="dt"></b></div><div class="v"><span>資金</span><b id="mo"></b></div><div class="v"><span>粉絲</span><b id="fa"></b></div><div class="v"><span>星光點</span><b id="sp"></b></div><div class="v"><span>全球</span><b id="rk"></b></div><div id="spd"></div></header>
+<button id="goal" data-a="tab" data-v="home"></button>
+<div id="zm"><button data-a="zoom" data-v="1" aria-label="放大">＋</button><button data-a="zoom" data-v="-1" aria-label="縮小">－</button><button data-a="zoom" data-v="0" aria-label="回到公司">◎</button></div>
+<section id="side"><div id="ph"><b id="pt"></b><button data-a="tab" data-v="" class="sm">關閉</button></div><div id="pn"></div></section>
+<div id="pb"></div>
+<nav id="nav" aria-label="選單"></nav>
+</div>
+<div id="mw"><div id="md" role="dialog" aria-modal="true" tabindex="-1"></div></div><div id="ring"></div><div id="tu" role="status"></div><div id="to" aria-live="polite"></div>
+<script src="data.js"></script><script src="events.js"></script><script src="roster.js"></script><script src="looks.js"></script><script src="engine.js"></script><script src="art.js"></script><script src="scene.js"></script><script src="tutorial.js"></script><script src="ui.js"></script>
+</body></html>

@@ -1,6 +1,6 @@
 // 介面：把引擎狀態畫成畫面，並把按鈕動作交給引擎
 {
-const $=i=>document.getElementById(i),KEY='kpop-tycoon-v2-r8k3zq',OLD='kpop-tycoon-v1',{num,fmt}=E;
+const $=i=>document.getElementById(i),KEY='kpop-tycoon-v2-r8k3zq',OLD='kpop-tycoon-v1',BAK=KEY+'-bak',HAND=KEY+'-hand',{num,fmt}=E;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DW=['一','二','三','四','五','六','日'];
 let G=null,tab='',speed=1,modal=null,frame=0,last=0,acc=0,hold=false,pan=0,snd=true,sub={},daeOn=null,daeT=0,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -108,7 +108,8 @@ biz(){
  ${Object.keys(G.trophy).length?`<h2>大賞紀錄</h2>${D.awards.filter(a=>G.trophy[a.id]).map(a=>`<div class="led"><span>${a.n}</span><b>${G.trophy[a.id]} 座</b></div>`).join('')}`:''}
  <div class="faq" style="margin-top:16px"><button data-a="ledt" data-v="" aria-expanded="${!!sub.led}"><span>上月明細</span><span>${(n=>`${n>0?'+':''}${fmt(n)}`)(Object.values(G.lastLed).reduce((a,b)=>a+b,0))}　${sub.led?'－':'＋'}</span></button>${sub.led?`<div class="ans">${led(G.lastLed)}</div>`:''}</div>
  <h2>銀行</h2><p>目前貸款 ${fmt(G.loan)}　<span class="dim">月息 1%，還可借 ${fmt(E.borrowMax())}</span></p><div class="row">${btn('borrow','.5','借一半額度','sm',!E.borrowMax())}${btn('borrow','1','借滿額度','sm',!E.borrowMax())}${btn('repay','','全部還款','sm',!G.loan||G.money<=0)}</div>
- <h2>存檔與設定</h2><p class="dim">每週自動存在這個瀏覽器。換裝置時請用存檔碼。</p><div class="row">${btn('save','','立即存檔','sm')}${btn('code','','存檔碼','sm')}${btn('snd','',snd?'音效：開':'音效：關','sm')}${btn('new','','重新開局','sm')}</div>`}};
+ <h2>存檔與設定</h2><p class="dim">每週自動存在這個瀏覽器，下次打開會接著玩。手動存檔另外存放，不會被自動存檔蓋掉。</p><p>手動存檔：${esc(handInfo())}</p><div class="row">${btn('save','','立即存檔','sm')}${btn('back','','讀取手動存檔','sm')}${btn('snd','',snd?'音效：開':'音效：關','sm')}${btn('new','','重新開局','sm')}</div>
+ <h2>換裝置</h2><p class="dim">${dl?'下載存檔後，在另一個裝置選擇那個檔案。':'複製存檔碼，到另一個裝置貼上。'}</p><div class="row">${dl?btn('down','','下載存檔','sm'):''}${btn('pick','','選擇存檔檔案','sm')}${btn('code','','存檔碼','sm')}</div>`}};
 
 // ---- 視窗 ----
 const ft=(...b)=>`<div class="ft">${b.join('')}</div>`,ok=(t='知道了')=>ft(btn('close','',t,'pri'));
@@ -117,7 +118,7 @@ const opt=(a,l,cur,f)=>`<div class="opts">${l.map((x,i)=>{const lock=(x.o||1)>G.
 const who=e=>{const a=e.aid&&E.art(e.aid),s=e.staff&&E.stf(e.staff),l=e.look||a?.look||s?.look;return l?face(l,'l'):''};
 const STG='<canvas id="stg" width="280" height="130"></canvas>';
 const M={
- title:()=>`<h2><span class="nb">上輩子糊到解散，</span><span class="nb">這輩子我要拿大賞</span></h2>${STG}<p>你頂下一間小小的練習室，手上有一名經紀人、一名星探和兩個追夢的練習生。目標是打造全球第一的娛樂公司。</p><label for="cn">公司名稱</label><input type="text" id="cn" maxlength="10" value="${esc(modal.name||'星途娛樂')}" autocomplete="off">${ft(btn('start','','開張！','pri'),btn('code','','輸入存檔碼'))}<p class="dim">粉絲自製遊戲。藝人姓名取自真實偶像，能力為主觀設定，劇情與事件純屬虛構，與本人及所屬公司無關。</p>`,
+ title:()=>`<h2><span class="nb">上輩子糊到解散，</span><span class="nb">這輩子我要拿大賞</span></h2>${STG}<p>你頂下一間小小的練習室，手上有一名經紀人、一名星探和兩個追夢的練習生。目標是打造全球第一的娛樂公司。</p><label for="cn">公司名稱</label><input type="text" id="cn" maxlength="10" value="${esc(modal.name||'星途娛樂')}" autocomplete="off">${ft(btn('start','','開張！','pri'),btn('code','','讀取存檔'))}<p class="dim">粉絲自製遊戲。藝人姓名取自真實偶像，能力為主觀設定，劇情與事件純屬虛構，與本人及所屬公司無關。</p>`,
  info:e=>`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="pre g">${esc(e.x)}</p></div>${ok()}`,
  choice:e=>e.res?`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="pre g">${esc(e.res)}</p></div>${ok()}`:`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="g">${esc(e.x)}</p></div><div class="ch" style="display:grid;gap:8px;margin-top:12px">${(h=>e.opts.map((o,i)=>btn('choose',i,esc(o)+(h[i]||[]).map(q=>`<span class="ef ${q.bad?'bad':q.by?'by':''}">${q.p?`<b>${q.p}</b>　`:''}${esc(q.s)}</span>`).join(''))).join(''))(E.hints(e))}</div>`,
  move:e=>`<h2>${esc(e.t)}</h2><p>${esc(e.x)}</p>${ok('太棒了')}`,
@@ -162,15 +163,15 @@ const M={
  fac:()=>{const o=modal.o,i=G.rooms.indexOf(o),x=D.rooms[o.t]||D.deco[o.t],c=i>=0&&o.lv<E.RMAX?E.roomCost(o.t,o.lv):0,cs=D.combos.filter((c,j)=>G.cmb.includes(j)&&(c.a==o.t||c.b==o.t));return`<h2>${x.n}${i>=0?`　Lv.${o.lv}`:''}</h2><div class="row nw fc"><img alt="" src="${Scene.thumb(o.t,i>=0?o.lv:1)}"><div class="g"><p>${x.d}</p>${i>=0?`<p class="dim">${o.lv>=E.RMAX?'已是最高級':`最高 ${E.RMAX} 級`}</p>`:''}${cs.map(c=>`<span class="tag y">${c.n}：${c.d}</span>`).join(' ')}</div></div>${ft(c?btn('uproom',i,o.lv>G.office?`${D.offices[o.lv].n}開放 ${o.lv+1} 級`:`升級　${fmt(c)}`,'pri',G.money<c||o.lv>G.office):'',btn('shift','','移動'),o.t!='office'?btn('sell','',modal.sure?'確定拆除？不退費':'拆除'):'',btn('close','','關閉'))}`},
  fav:()=>{const g=E.grp(modal.id);return`<h2>動用人情</h2><p class="dim">每次消耗 ${E.FAV_COST} 點關係，之後可以再培養回來。</p><h3>幫哪一團</h3><div class="row">${G.groups.filter(x=>x.debut).map(x=>btn('favg',x.id,esc(x.n),x.id==modal.id?'on':'')).join('')}</div><div style="margin-top:12px">${Object.entries(D.favors).map(([k,f])=>{const e=E.favOff(k,g);return`<div class="it row nw"><div class="g"><h3>${f.n}</h3><span class="dim">${f.d}</span><br><span class="tag t">${D.rel[k]} ${Math.floor(G.rel[k])}</span>${e?` <span class="dim">${e}</span>`:''}</div>${btn('favok',k,'動用','sm pri',!!e)}</div>`}).join('')}</div>${ft(btn('close','','關閉'))}`},
  help:()=>`<h2>常見疑問</h2><div class="faq">${HELP.map(([t,x])=>{const o=modal.q==t;return`<button data-a="faq" data-v="${t}" aria-expanded="${o}"><span>${t}</span><span>${t=='設施組合'?`${D.combos.filter((c,i)=>G.seen[i]).length} / ${D.combos.length}　`:''}${o?'－':'＋'}</span></button>${o?`<div class="ans">${faqText(x)}${t=='設施組合'?D.combos.map((c,i)=>G.seen[i]?`<div class="led"><span>${c.n}<br><span class="dim">${nm(c.a)}＋${nm(c.b)}</span></span><span class="r">${c.d}<br><span class="${G.cmb.includes(i)?'good':'dim'}">${G.cmb.includes(i)?'發動中':'未發動'}</span></span></div>`:`<div class="led"><span>${c.n}<br><span class="dim">？？？＋？？？</span></span><span class="dim">？？？</span></div>`).join(''):''}</div>`:''}`}).join('')}</div>${ft(btn('close','','關閉','pri'),btn('retut','','重看新手教學'))}`,
- code:()=>`<h2>存檔碼</h2><p>複製保存，或貼上舊的存檔碼來讀取。</p><textarea id="sv" rows="5" aria-label="存檔碼" spellcheck="false">${esc(modal.c||'')}</textarea>${ft(modal.c?btn('copy','','複製','pri'):'',btn('load','','讀取'),btn(G?'close':'totitle','','返回'))}`,
- confirm:()=>`<h2>${esc(modal.t)}</h2><p>${esc(modal.x)}</p>${ft(btn(modal.act,modal.v,modal.y,'pri'),btn('close','','取消'))}`};
+ code:()=>`<h2>存檔碼</h2><p>${modal.c?'複製保存，或貼上存檔碼來讀取。':'貼上存檔碼，或選擇下載過的存檔檔案。'}舊的存檔碼也能用。</p><textarea id="sv" rows="5" aria-label="存檔碼" spellcheck="false">${esc(modal.c||'')}</textarea>${ft(modal.c?btn('copy','','複製','pri'):'',btn('load','','讀取'),modal.c?'':btn('pick','','選擇檔案'),btn(G?'close':'totitle','','返回'))}`,
+ confirm:()=>`<h2>${esc(modal.t)}</h2><p class="pre">${esc(modal.x)}</p>${ft(btn(modal.act,modal.v,modal.y,'pri'),btn('close','','取消'))}`};
 
 function open(m){modal=m;draw(true)}
 function drawModal(top){const o=$('mw').classList.contains('on');$('mw').classList.toggle('on',!!modal);if(!modal){$('md').innerHTML=$('md')._h='';$('app').inert=false;return}
  const y=$('md').scrollTop,h=M[modal.k](modal);if($('md')._h!=h){const f=document.activeElement?.dataset,a=f?.a,v=f?.v;if(top)$('md').innerHTML=$('md')._h=h;else render($('md'),h);$('md').scrollTop=top?0:y;if(a&&!top)[...$('md').querySelectorAll('button')].find(b=>b.dataset.a==a&&b.dataset.v==v)?.focus({preventScroll:true})}
  $('app').inert=true;if(!o||top)$('md').focus({preventScroll:true})}
 function next(){modal=null;while(G&&G.queue.length){const e=G.queue[0];if(e.k=='combo'){G.queue.shift();toast(`發現組合「${e.n}」！${e.d}　星光點 +15`,'y');tune([659,784,1047]);continue}if(e.k=='goal'){G.queue.shift();toast(`達成目標：${e.t}${e.r?`　+${fmt(e.r)}`:''}`,'y');tune([523,659,784]);continue}modal=e;if(['release','stage','show','award','dae','end','move','awsel'].includes(e.k))tune([523,659,784,1047]);else beep(440);break}draw(true)}
-function close(){if(modal&&G&&G.queue[0]==modal)G.queue.shift();next()}
+function close(){if(!G){open({k:'title'});return}if(modal&&G&&G.queue[0]==modal)G.queue.shift();next()}
 
 // 打開「團隊」安排工作時自動暫停；玩家自己按速度鍵就照常前進，離開分頁後恢復原速。新手教學期間不介入
 let teamGo=false;
@@ -180,7 +181,7 @@ const faqText=x=>Array.isArray(x)?x.map(([h,...l])=>`<h3>${h}</h3><ul>${l.map(t=
 function draw(top){
  if(tab!='team')teamGo=false;const spd=autoStop()?0:speed;
  if(G){const d=E.date();$('nm').textContent=G.name;$('dt').textContent=`第${d.y}年${d.m}月${d.w}週（${DW[d.d]}）`;$('mo').textContent=fmt(G.money);$('mo').className=G.money<0?'bad':'';$('fa').textContent=num(E.fans());$('sp').textContent=G.sp;$('rk').textContent=`第${E.rank()}名`;
- set($('spd'),`<button class="sm" data-a="save" data-v="" aria-label="立即存檔" title="立即存檔">存</button>`+[[0,'暫停','❚❚'],[1,'一倍速','▶'],[2,'兩倍速','▶▶'],[5,'五倍速','▶▶▶']].map(([v,n,s])=>`<button class="sm ${spd==v?'on':''}" data-a="speed" data-v="${v}" aria-label="${n}" aria-pressed="${spd==v}">${v?v+'x':'停'}</button>`).join('')+`<button class="sm" data-a="help" data-v="" aria-label="常見疑問">？</button>`);
+ set($('spd'),`<button class="sm" data-a="save" data-v="" aria-label="立即存檔" title="立即存檔">存</button><button class="sm" data-a="back" data-v="" aria-label="讀取手動存檔" title="讀取手動存檔">讀</button>`+[[0,'暫停','❚❚'],[1,'一倍速','▶'],[2,'兩倍速','▶▶'],[5,'五倍速','▶▶▶']].map(([v,n,s])=>`<button class="sm ${spd==v?'on':''}" data-a="speed" data-v="${v}" aria-label="${n}" aria-pressed="${spd==v}">${v?v+'x':'停'}</button>`).join('')+`<button class="sm" data-a="help" data-v="" aria-label="常見疑問">？</button>`);
  const hud=$('hud');document.documentElement.style.setProperty('--hb',hud.offsetTop+hud.offsetHeight+6+'px'); // 資訊列換行時，下面的目標和側欄跟著往下
  const m=D.missions[G.mission];set($('goal'),m?`目標：${m.t}<small>${m.h}</small>`:'目標全數達成');
  set($('nav'),Object.entries(TABS).map(([k,n])=>`<button data-a="tab" data-v="${k}" class="${tab==k?'on':''}" ${tab==k?'aria-current="page"':''}>${Art.icon(k)}${n}${k=='jobs'&&G.offers.length?`<i>${G.offers.length}</i>`:''}</button>`).join(''));
@@ -233,18 +234,37 @@ const A={
  sell(){if(modal.sure){E.sellObj(modal.o);close();return 1}modal.sure=1},
  move(){if(err(E.upOffice())){view();close();return 1}},strat(v){err(E.strat(v))&&tune([523,659,784])},pol(v){G.pol[v]=!G.pol[v]},
  borrow(v){E.borrow(Math.round(E.borrowMax()*v))},repay(){E.repay(1e15)},
- save(){toast(save()?'已存檔':'這個瀏覽器不允許存檔，請改用存檔碼')},snd(){snd=!snd},
- code(){let c='';if(G)c=btoa(unescape(encodeURIComponent(JSON.stringify(G))));open({k:'code',c});return 1},totitle(){open({k:'title'});return 1},
+ save(){const s=save();toast(s&&put(HAND,s)?'已存檔，按「讀」可以回到這裡':'這個瀏覽器不允許存檔，請改用存檔碼')},
+ back(){const s=get(HAND);if(!s){toast('還沒有手動存檔，先按「存」');return}try{ask(parse(s),'讀取手動存檔？');return 1}catch(e){toast('手動存檔已損壞，無法讀取')}},
+ readok(){const g=wait;wait=null;if(!g)return;try{use(g)}catch(e){toast('這份存檔已損壞，無法讀取');if(!G)open({k:'title'})}return 1},pick(){$('sf').value='';$('sf').click()},
+ down(){const d=E.date();dl.save({filename:`${G.name.replace(/[\\/:*?"<>|]/g,'')}-第${d.y}年${d.m}月.json`,data:JSON.stringify(G)}).then(()=>toast('存檔已下載'),e=>{if(e?.code=='declined')return;if(e?.code=='rate_limited'){toast('請稍等一下再下載');return}dl=null;toast('這裡不能下載，請改用存檔碼');draw()})},snd(){snd=!snd},
+ code(){const m={k:'code',c:''};if(!G){open(m);return 1}pack(JSON.stringify(G)).then(c=>{m.c=c;open(m)})},totitle(){open({k:'title'});return 1},
  async copy(){try{await navigator.clipboard.writeText($('sv').value);toast('已複製')}catch(e){$('sv').select();toast('請按 Ctrl+C 複製')}},
- load(){try{const g=JSON.parse(decodeURIComponent(escape(atob($('sv').value.trim()))));if(![1,2].includes(g.v)||!Array.isArray(g.artists))throw 0;boot(g);toast('讀取成功','y');return 1}catch(e){err('存檔碼不正確')}},
- new(){open({k:'confirm',t:'重新開局？',x:'目前進度會被覆蓋。想保留的話，請先複製存檔碼。',act:'totitle',v:'',y:'重新開始'});return 1}};
+ load(){bring($('sv').value,'存檔碼不正確')},
+ new(){open({k:'confirm',t:'重新開局？',x:'目前進度會被覆蓋。手動存檔會留著，按「讀」還能回來。',act:'totitle',v:'',y:'重新開始'});return 1}};
 for(const k of['type','genre','concept','prod','mv','mkt'])A['o-'+k]=setO(k);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!AC)try{AC=new(self.AudioContext||self.webkitAudioContext)()}catch(e){}beep(880,.04,.025);if(!A[b.dataset.a](b.dataset.v))draw()});
 document.addEventListener('pointerdown',()=>hold=true,true);for(const x of['pointerup','pointercancel'])document.addEventListener(x,()=>setTimeout(()=>hold=false,60),true);
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea')){if(e.key=='Enter'&&e.target.id=='cn')A.start();return}if(e.key=='Escape'&&modal&&G&&G.queue[0]!=modal)close();if(e.key==' '&&!modal&&e.target==document.body){if(autoStop()){speed=speed||1;teamGo=true}else speed=speed?0:1;draw();e.preventDefault()}if('123'.includes(e.key)&&!modal){speed=[1,2,5][e.key-1];teamGo=true;draw()}});
 
 // ---- 存檔 ----
-function save(){if(!G)return false;try{localStorage.setItem(KEY,JSON.stringify(G));return true}catch(e){return false}}
+// KEY 最新進度（自動）、BAK 前一份備份、HAND 玩家按「存」的進度，各自獨立
+let kept=null,wait=null,dl=null;
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const parse=s=>{const g=JSON.parse(s);if(!g||![1,2].includes(g.v)||!Array.isArray(g.artists)||!Array.isArray(g.groups))throw 0;return g};
+function save(){if(!G)return'';const s=JSON.stringify(G);if(kept&&kept!=s)put(BAK,kept);if(!put(KEY,s)){try{localStorage.removeItem(BAK)}catch(e){}if(!put(KEY,s))return''}kept=s;return s}
+const when=g=>{const d=E.date(g.day);return`${g.name}，第${d.y}年${d.m}月${d.w}週，資金 ${fmt(g.money)}`},handInfo=()=>{const s=get(HAND);if(!s)return'還沒有';try{return when(parse(s))}catch(e){return'已損壞'}};
+// 讀取前先確認，避免誤蓋目前進度
+function ask(g,t){wait=g;open({k:'confirm',t,x:`存檔：${when(g)}。${G?`\n目前進度：${when(G)}，讀取後會被取代。`:''}`,act:'readok',v:'',y:'讀取'})}
+function use(g){const o=G,s=o&&JSON.stringify(o);try{boot(g)}catch(e){if(s)boot(JSON.parse(s));else G=null;throw e}save();toast('讀取成功','y')}
+// 存檔碼：K2 開頭為壓縮格式，其餘是舊格式
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),through=(u,T)=>new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer();
+async function pack(s){const u=new TextEncoder().encode(s);try{return'K2'+b64(new Uint8Array(await through(u,new CompressionStream('deflate-raw'))))}catch(e){return b64(u)}}
+// 外來的存檔可能是別人給的，去掉會被當成網頁語法的字元
+async function unpack(t){t=t.trim();if(t[0]!='{'){t=t.replace(/\s/g,'');t=new TextDecoder().decode(t.startsWith('K2')?await through(un64(t.slice(2)),new DecompressionStream('deflate-raw')):un64(t))}
+ return parse(JSON.stringify(JSON.parse(t)).replace(/</g,'＜').replace(/>/g,'＞').replace(/\\(.)/g,(m,c)=>c=='"'?'”':m))}
+function bring(t,bad){unpack(t).then(g=>{ask(g,'讀取這份存檔？')}).catch(()=>toast(bad))}
+$('sf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>2e7){toast('這不是遊戲的存檔檔案');return}f.text().then(t=>bring(t,'這不是遊戲的存檔檔案'),()=>toast('檔案讀取失敗'))});
 document.addEventListener('visibilitychange',()=>document.hidden&&save());
 
 // ---- 場景與教學 ----
@@ -279,6 +299,10 @@ function loop(now){
  const st=$('stg');if(st&&modal){const g=modal.k!='title'&&G&&(E.grp(modal.gid||modal.list?.find(a=>a.t)?.gid)||(modal.k=='end'?G.groups[0]:null));Art.stage(st.getContext('2d'),280,130,g?E.mem(g).map(a=>a.look):DEMO,Art.GC[g?g.color:0],reduced?20:frame)}}
 function boot(g){G=E.migrate(g);Scene.reset();view();modal=null;$('md')._h='';next()}
 self.__game={get G(){return G},next,draw};
-const init=d=>{let g=d&&d.g;if(!g)try{g=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD))}catch(e){}Scene.size();view();if(g&&[1,2].includes(g.v))boot(g);else open({k:'title'});requestAnimationFrame(loop)};
+const init=d=>{Scene.size();view();let ok=false;
+ // 主要存檔讀不到就依序改讀備份、手動存檔、最早期的存檔
+ for(const[k,s]of[['',d&&d.g?JSON.stringify(d.g):null],...[KEY,BAK,HAND,OLD].map(k=>[k,get(k)])]){if(!s)continue;try{boot(parse(s));ok=true;kept=s;if((k==BAK||k==HAND)&&get(KEY))toast('最新存檔損壞，已改讀備份','y');break}catch(e){G=null;modal=null}}
+ if(!ok)open({k:'title'});requestAnimationFrame(loop);
+ self.claude?.use?.('downloads').then(n=>{if(n){dl=n;if(G)draw()}},()=>{})};
 const hot=self.claude?.hot;hot?.snapshot?.(()=>({g:G}));hot?.ready?hot.ready(d=>init(d||{})):init(hot?.data||{});
 }

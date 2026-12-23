@@ -72,3 +72,5 @@ p{margin:4px 0 8px}.dim{color:var(--dim);font-size:15px}.good{color:var(--good)}
 .faq .ans h3{margin:12px 0 4px}.faq .ans ul{margin:0;padding-left:1.2em}.faq .ans li{margin:0 0 6px;line-height:1.55}
 #goal.warn{background:var(--bad);color:#fff}#goal.warn small{color:#fff;display:block}.tips{margin:0;padding-left:1.2em;line-height:1.6}
 #goal.warn.hold{background:var(--teal)}
+/* 公司政策：緊湊排列，寬度夠時好處和代價同一行 */
+.faq .ans .it{padding:7px 0;margin:0}.faq .ans .it h3{margin:0 0 2px}.po .g{line-height:1.35}.po .g span{display:inline-block;margin-right:8px}

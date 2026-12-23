@@ -68,3 +68,4 @@ p{margin:4px 0 8px}.dim{color:var(--dim);font-size:15px}.good{color:var(--good)}
 @media(max-width:480px){.sc4 b{font-size:28px}}
 
 .faq>button{display:flex;width:100%;justify-content:space-between;text-align:left;margin-bottom:6px}.faq .ans{padding:2px 8px 14px}
+.nb{display:inline-block}

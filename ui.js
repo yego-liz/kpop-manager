@@ -117,7 +117,7 @@ const opt=(a,l,cur,f)=>`<div class="opts">${l.map((x,i)=>{const lock=(x.o||1)>G.
 const who=e=>{const a=e.aid&&E.art(e.aid),s=e.staff&&E.stf(e.staff),l=e.look||a?.look||s?.look;return l?face(l,'l'):''};
 const STG='<canvas id="stg" width="280" height="130"></canvas>';
 const M={
- title:()=>`<h2>星途娛樂物語</h2>${STG}<p>你頂下一間小小的練習室，手上有一名經紀人、一名星探和兩個追夢的練習生。目標是打造全球第一的娛樂公司。</p><label for="cn">公司名稱</label><input type="text" id="cn" maxlength="10" value="${esc(modal.name||'星途娛樂')}" autocomplete="off">${ft(btn('start','','開張！','pri'),btn('code','','輸入存檔碼'))}<p class="dim">粉絲自製遊戲。藝人姓名取自真實偶像，能力為主觀設定，劇情與事件純屬虛構，與本人及所屬公司無關。</p>`,
+ title:()=>`<h2><span class="nb">上輩子糊到解散，</span><span class="nb">這輩子我要拿大賞</span></h2>${STG}<p>你頂下一間小小的練習室，手上有一名經紀人、一名星探和兩個追夢的練習生。目標是打造全球第一的娛樂公司。</p><label for="cn">公司名稱</label><input type="text" id="cn" maxlength="10" value="${esc(modal.name||'星途娛樂')}" autocomplete="off">${ft(btn('start','','開張！','pri'),btn('code','','輸入存檔碼'))}<p class="dim">粉絲自製遊戲。藝人姓名取自真實偶像，能力為主觀設定，劇情與事件純屬虛構，與本人及所屬公司無關。</p>`,
  info:e=>`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="pre g">${esc(e.x)}</p></div>${ok()}`,
  choice:e=>e.res?`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="pre g">${esc(e.res)}</p></div>${ok()}`:`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="g">${esc(e.x)}</p></div><div class="ch" style="display:grid;gap:8px;margin-top:12px">${(h=>e.opts.map((o,i)=>btn('choose',i,esc(o)+(h[i]||[]).map(q=>`<span class="ef ${q.bad?'bad':q.by?'by':''}">${q.p?`<b>${q.p}</b>　`:''}${esc(q.s)}</span>`).join(''))).join(''))(E.hints(e))}</div>`,
  move:e=>`<h2>${esc(e.t)}</h2><p>${esc(e.x)}</p>${ok('太棒了')}`,

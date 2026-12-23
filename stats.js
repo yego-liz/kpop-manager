@@ -24,8 +24,13 @@ function send(p,t,event){
  try{const q=new URLSearchParams({p,t,rnd:Math.random().toString(36).slice(2)});if(event)q.set('e','true');else if(document.referrer)q.set('r',document.referrer);new Image().src=URL_+'?'+q}catch(e){}}
 const event=n=>send(n,n.slice(3),true);
 
-// 紀錄跟著存檔走（G.gc），同一份進度每個里程碑只送一次
-let last=Date.now();
+// 紀錄跟著存檔走（G.gc），同一份進度每個里程碑只送一次。
+// 讀回較早的手動存檔時，要記得這一局已經送過什麼，所以另外在這個瀏覽器留一份。
+// r 只用來分辨是不是同一局，只存在玩家自己的瀏覽器和存檔裡，不會送出。
+const RUNS='kpop-stats-runs';
+const runs=()=>{try{const a=JSON.parse(get(RUNS));return Array.isArray(a)?a:[]}catch(e){return[]}};
+const keep=s=>put(RUNS,JSON.stringify([{r:s.r,k:s.k,t:s.t},...runs().filter(x=>x.r!=s.r)].slice(0,20)));
+let last=Date.now(),cur=null,kept=0;
 function check(){
  const now=Date.now(),dt=Math.min(2,(now-last)/1000);last=now;
  try{
@@ -35,8 +40,13 @@ function check(){
    s=G.gc={k:{},t:0};
    // 新的一局從頭記錄；舊存檔先把已經達成的項目標記起來，不補送
    if(G.day<=1)event('01 新開一局');else for(const[n,f]of STEPS)if(f(G,s))s.k[n]=1}
+  let dirty=false;
+  if(cur!=G){ // 剛開局、剛打開或剛讀取存檔
+   cur=G;dirty=true;s.r??=Math.random().toString(36).slice(2,10);
+   const o=runs().find(x=>x.r==s.r);if(o){Object.assign(s.k,o.k);s.t=Math.max(+s.t||0,+o.t||0)}}
   if(!document.hidden)s.t=Math.round(((+s.t||0)+dt)*10)/10;
-  for(const[n,f]of STEPS)if(!s.k[n]&&f(G,s)){s.k[n]=1;event(n)}
+  for(const[n,f]of STEPS)if(!s.k[n]&&f(G,s)){s.k[n]=1;event(n);dirty=true}
+  if(dirty||now-kept>1e4){kept=now;keep(s)}
  }catch(e){}}
 
 // ---- 說明與開關 ----

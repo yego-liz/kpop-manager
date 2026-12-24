@@ -5,7 +5,7 @@ const vis=s=>[...document.querySelectorAll(s)].find(e=>!e.disabled&&e.getClientR
 const TUT=[
  {x:()=>`社長好！我是秘書荷娜。「${E.G.name}」今天正式開張，我會陪您走過第一個禮拜。`,ok:'請多指教'},
  {x:()=>'這就是我們的公司。拖曳可以移動畫面，滾輪或左下角的按鈕可以縮放，點一下人或設施能看詳細資料。',ok:'了解'},
- {done:G=>G.staff.some(s=>s.role=='scout'&&s.task),at:[['#md [data-a=go]:not([disabled])','不同地點的人才特色不同。先去離公司近的弘大街頭吧！'],['#pn [data-a=scout]','點「派任務」，決定星探去哪裡找人。'],['#nav [data-v=team]','首先要有更多練習生。打開「團隊」，派星探出門！']]},
+ {done:G=>G.staff.some(s=>s.role=='scout'&&s.task),at:[['#md [data-a=go]:not([disabled])','不同地點的人才特色不同。先去離公司近的弘大街頭吧！'],['#pn [data-a=scout]','點「派任務」，決定星探去哪裡找人。'],['#pn [data-a=teamr][data-v=scout]:not(.on)','先點「星探」。'],['#nav [data-v=team]','首先要有更多練習生。打開「團隊」，派星探出門！']]},
  {done:G=>G.flags.sched,at:[['#md [data-a=schedok]','先選上面的活動，再點日期就能改。每週至少留兩天休息，體力見底會過勞！排好了按最下面的「確定」。',1],['#pn [data-a=sched][data-v=class]','這是全體練習生的每週課表，點開看看。'],['#nav [data-v=art]','等人的同時，來排練習生的課表。打開「藝人」。']]},
  {done:G=>G.rooms.some(r=>r.t=='vocal'),at:[['#pb [data-a=plok]','在地圖上點一下或拖曳來決定位置，綠色代表放得下。放在舞蹈練習室旁邊會觸發設施組合喔！好了就按「放這裡」。',1],['#md [data-a=bok][data-v=vocal]','選「錄音室」。沒有它，聲樂訓練和錄音效果都會打折。'],['#pn [data-a=build]','點「建造設施」。'],['#nav [data-v=room]','公司還缺一間錄音室。打開「設施」。']]},
  {run:1,done:(G,m)=>m&&m.k=='cands'||G.artists.length>2,at:[['#spd [data-v="2"]','準備好了！時間會自動前進，星探一週後回來。想快一點可以按 2x，右上角也能暫停。']]},

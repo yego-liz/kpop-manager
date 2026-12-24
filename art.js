@@ -118,7 +118,7 @@ function stage(c,W,H,ms,col,t){
  p(c,0,H*.68|0,W,H,'#3d2458');p(c,0,H*.68|0,W,2,'#ff9cd0');p(c,W*.08,H*.74|0,W*.84,2,col);
  const n=ms.length,sp=Math.min(24,(W-30)/n);ms.forEach((l,i)=>chibi(c,W/2+(i-(n-1)/2)*sp,H*.72+(i%2?0:7),l,(t>>3)+(i%2),(t>>6)%3==2?'sing':'dance',i%2?col:null));
  for(let r=0;r<2;r++)for(let i=0;i<W/9;i++){const y=H-14+r*8+Math.sin(t*.15+i*.7)*2,x=i*9+r*4;p(c,x,y,7,14,r?'#160d28':'#22143a');p(c,x+3,y-6,2,6,'#ddd');p(c,x+1,y-10,6,5,(i+r)%3?col:'#fff')}}
-// 大賞：隊長先抱著獎盃，再高高舉起；t 從 0 起算，o={ms 團員,lead 隊長,col 應援色,k 獎盃,t 螢幕文字}
+// 大賞：隊長先抱著獎盃，再高高舉起；t 從 0 起算，o={ms 團員,lead 隊長,col 應援色,k 獎盃,t 螢幕文字,tri 三冠王的三個獎名}
 const LIFT=45;
 function daesang(c,W,H,o,t){
  const up=Math.min(1,Math.max(0,(t-LIFT)/14)),on=up>=1,X=W/2,F=H-24,col=o.col;
@@ -132,10 +132,13 @@ function daesang(c,W,H,o,t){
  p(c,0,F-6,W,H,'#3a1f52');p(c,0,F-6,W,2,'#ffd04a');p(c,X-46,F+1,92,5,'#c8404a');
  const big=(s,x,y,f)=>{c.save();c.translate(x|0,y|0);c.scale(s,s);f();c.restore()};
  // 團員在後方兩側拍手歡呼
- const m=o.ms,half=Math.ceil(m.length/2),gap=Math.min(30,(W/2-52)/Math.max(1,half-1));
- for(let i=m.length-1;i>=0;i--){const sd=i%2?1:-1,r=i>>1,hop=on&&((t>>3)+i)%4==0?3:0;big(2,X+sd*(38+r*gap),F-2-hop+(r%2?-3:0),()=>chibi(c,0,0,m[i],on?(t>>3)+i:0,on?'dance':''))}
+ const m=o.ms,half=Math.ceil(m.length/2),T3=o.tri,x0=T3?60:38,gap=Math.min(30,(W/2-x0-14)/Math.max(1,half-1));
+ for(let i=m.length-1;i>=0;i--){const sd=i%2?1:-1,r=i>>1,hop=on&&((t>>3)+i)%4==0?3:0;if(T3&&!r){big(2,X+sd*x0,F+3,()=>{if(up>.3){trophy(c,0,-7-up*15-(on?(t+20>>4)&1:0)*.5,o.k);chibi(c,0,0,m[i],0,'lift')}else chibi(c,0,0,m[i],0,'')});continue}big(2,X+sd*(x0+r*gap),F-2-hop+(r%2?-3:0),()=>chibi(c,0,0,m[i],on?(t>>3)+i:0,on?'dance':''))}
+ // 三冠王：另外兩座由前排團員舉起，人數不夠就放在台座上，下面標出獎名
+ if(T3){for(let i=m.length;i<2;i++){const x=X+(i%2?1:-1)*x0;p(c,x-13,F-20,26,25,'#5a3a78');p(c,x-13,F-20,26,3,'#ffd04a');big(2,x,F-20,()=>trophy(c,0,0,o.k))}}
  // 隊長與獎盃
  const bob=on?((t>>4)&1):0,ty=-7-up*15-bob*.34;big(3,X,F+5,()=>{if(up>.3){trophy(c,0,ty,o.k);chibi(c,0,0,o.lead,0,'lift')}else chibi(c,0,0,o.lead,0,'hold')});if(up<=.3){big(2,X,F+4,()=>trophy(c,0,0,o.k=='gram'?o.k:1));const k=SK[o.lead.s];p(c,X-14,F-17,6,6,k);p(c,X+8,F-17,6,6,k)}
+ if(T3){c.font='12px "Fusion Pixel 12px Proportional TC",sans-serif';c.textAlign='center';c.textBaseline='alphabetic';[1,0,2].forEach((k,i)=>{const x=X+(i-1)*x0;p(c,x-27,H-15,54,14,'#120a24');c.fillStyle='#ffe27a';c.fillText(T3[k],x|0,H-4)})}
  if(!on)return;
  // 閃光、彩帶
  if(t-LIFT<22){c.fillStyle='rgba(255,255,255,'+(.7*(1-(t-LIFT-14)/8)).toFixed(2)+')';c.fillRect(0,0,W,H)}

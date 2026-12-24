@@ -462,7 +462,13 @@ const awRookie=g=>G.day-g.debut<336;
 const awScore=(g,A)=>{const d=awDims(g);let t=0,w=0;for(const k in A.w){t+=d[k]*A.w[k];w+=A.w[k]}return t/w};
 const awDef=(A,g)=>Math.min(12,(g.stk?.[A.id]||0)*4); // 同一團連霸越久，評審越嚴
 const NZ=7;
-function awOdds(g,A){const s=awScore(g,A),P=n=>n==null?0:cl((s+NZ-n)/(2*NZ),0,1);return{r:awRookie(g)?P(A.need[0]):0,b:P(A.need[1]),d:P(Math.max(A.need[2],aceAwN(aceAw(A),g))+awDef(A,g)),s}}
+const awW=(g,w)=>{const d=awDims(g);let t=0,n=0;for(const k in w){t+=d[k]*w[k];n+=w[k]}return t/n};
+// 大典禮的大賞分成幾座，各看不同能力；王牌團盯上時，提高的幅度跟原本的大賞一樣
+const awRaise=(A,g)=>Math.max(0,aceAwN(aceAw(A),g)-A.need[2])+awDef(A,g),awCats=A=>A.cat||[];
+function awOdds(g,A){const s=awScore(g,A),P=(n,v=s)=>n==null?0:cl((v+NZ-n)/(2*NZ),0,1),c=awCats(A).map(c=>({n:c.n,p:P(c.need+awRaise(A,g),awW(g,c.w))}));return{r:awRookie(g)?P(A.need[0]):0,b:P(A.need[1]),d:c.length?1-c.reduce((a,x)=>a*(1-x.p),1):P(Math.max(A.need[2],aceAwN(aceAw(A),g))+awDef(A,g)),c,s}}
+// 本賞的名字看今年最突出的能力，同一場不重複
+const BON={fan:g=>({女團:'最佳女團',男團:'最佳男團',混聲團體:'最佳混聲團體',個人歌手:'最佳個人歌手'})[gtype(g)],stage:()=>'最佳舞蹈表演',song:()=>'最佳聲樂表演',sale:()=>'唱片本賞',glob:()=>'海外人氣獎',rep:()=>'最佳 MV'};
+function bonName(g,A,used){const d=awDims(g),l=Object.keys(BON).sort((a,b)=>d[b]+(A.w[b]||0)-d[a]-(A.w[a]||0)).slice(0,4).map(k=>BON[k](g)).filter(n=>!used.has(n));const n=l[R()*l.length|0]||'本賞';used.add(n);return n}
 const awIn=(aid,gid)=>G.awE.some(e=>e.a==aid&&e.g==gid),awN=gid=>G.awE.filter(e=>e.g==gid).length;
 function awToggle(aid,gid){const A=D.awards.find(a=>a.id==aid),g=grp(gid);if(!awOpen())return'報名時間是每年 11 月到 12 月';if(awIn(aid,gid)){G.awE=G.awE.filter(e=>!(e.a==aid&&e.g==gid));money(A.fee,'頒獎典禮');G.inc-=A.fee;G.exp-=A.fee;return''}
  if(!g||!g.yq.length)return'今年沒有發行作品';if(gf(g)<A.min)return'粉絲數未達報名門檻';if(awN(gid)>=3)return'每團最多報名 3 場，檔期排不下了';if(G.awE.filter(e=>e.a==aid).length>=2)return'每家公司每場最多 2 團';if(!pay(A.fee,'頒獎典禮'))return'資金不足';G.awE.push({a:aid,g:gid});return''}
@@ -472,11 +478,21 @@ function awReco(){if(!awOpen())return 0;const old=G.awE.slice();for(const e of o
 function awAuto(only){for(const g of awGroups()){if(only&&!g.ai?.on)continue;const l=D.awards.filter(A=>gf(g)>=A.min&&!awIn(A.id,g.id)&&A.fee<G.money*.1).map(A=>{const o=awOdds(g,A);return[A,(Math.max(o.r*.8,o.b)+o.d*3)*(A.star+1)]}).filter(x=>x[1]>.25).sort((a,b)=>b[1]-a[1]);for(const[A]of l)if(awN(g.id)<3)awToggle(A.id,g.id)}}
 function awResult(){
  const out=[],y=date(G.day-1).y,top={};
- for(const A of D.awards){const rq=aceAw(A),es=G.awE.filter(e=>e.a==A.id&&grp(e.g)).map(e=>{const g=grp(e.g);return{g,s:awScore(g,A)+(R()*2-1)*NZ}}).sort((a,b)=>b.s-a.s);let won=0;
-  for(const{g,s}of es){let t='',big=0;if(!won&&s>=Math.max(A.need[2],aceAwN(rq,g))+awDef(A,g)){won=big=1;top[A.id]=g;t=A.id=='gram'?'得獎':'大賞'}else if((s>=A.need[2]+awDef(A,g)&&aceAwN(rq,g)&&(won=1),s>=A.need[1]))t=A.id=='gram'?'入圍':'本賞';else if(awRookie(g)&&A.need[0]!=null&&s>=A.need[0])t='新人獎';
-   out.push({c:A.s,star:A.star,t,big,g:g.n,gid:g.id});if(!t)continue;
-   const n=`${A.s} ${t}`;g.aw.push(`第 ${y} 年 ${n}`);G.flags.awards++;if(big){G.trophy[A.id]=(G.trophy[A.id]||0)+1;out.at(-1).nth=G.trophy[A.id];out.at(-1).a=A.id}G.rep=cl(G.rep+(big?1+A.star*.6:.5+A.star*.2),0,100);addSp(A.star*(big?15:5),g);addFans(g,gf(g)*(big?.02+A.star*.012:.006+A.star*.004)+200*A.star)}
-  for(const g of G.groups){const k=g.stk||(g.stk={}),n=k[A.id]||0;k[A.id]=top[A.id]==g?Math.min(3,n+1):Math.max(0,n-1)}}
+ for(const A of D.awards){const rq=aceAw(A),C=awCats(A),used=new Set,es=G.awE.filter(e=>e.a==A.id&&grp(e.g)).map(e=>{const g=grp(e.g);return{g,s:awScore(g,A)+(R()*2-1)*NZ,win:[]}}).sort((a,b)=>b.s-a.s);let won=0;
+  // 分項大賞：每一項各自比，同一團可以拿好幾座
+  for(const c of C){const l=es.map(e=>({e,s:awW(e.g,c.w)+(R()*2-1)*NZ-awRaise(A,e.g)})).sort((a,b)=>b.s-a.s)[0];if(l&&l.s>=c.need)l.e.win.push(c)}
+  for(const{g,s,win}of es){let t='',big=0;
+   if(C.length){if(win.length)big=1;else if(s>=A.need[1])t=A.id=='gram'?'入圍':'本賞'}
+   else if(!won&&s>=Math.max(A.need[2],aceAwN(rq,g))+awDef(A,g)){won=big=1;t=A.id=='gram'?'得獎':'大賞'}else if((s>=A.need[2]+awDef(A,g)&&aceAwN(rq,g)&&(won=1),s>=A.need[1]))t=A.id=='gram'?'入圍':'本賞';
+   if(!t&&!win.length&&awRookie(g)&&A.need[0]!=null&&s>=A.need[0])t='新人獎';if(big)top[A.id]=top[A.id]||g;if(big)(top[A.id+'s']=top[A.id+'s']||[]).push(g);if(t=='本賞')t=bonName(g,A,used);
+   const names=win.length?win.map(c=>c.n):[t],crown=!!A.cat&&A.cat.every(c=>win.includes(c));
+   out.push({c:A.s,star:A.star,t:crown?`${['','','雙','三','四'][A.cat.length]}冠王`:names.join('、'),ts:names,crown,big,g:g.n,gid:g.id});if(!names[0])continue;
+   for(const n of names)g.aw.push(`第 ${y} 年 ${A.s} ${n}`);G.flags.awards+=names.length;
+   if(big){const k=win.length||1;G.trophy[A.id]=(G.trophy[A.id]||0)+k;out.at(-1).nth=G.trophy[A.id];out.at(-1).a=A.id}
+   // 獎勵總量跟原本一座大賞一樣，分給每一項
+   const f=C.length?win.length/C.length:big,mix=(a,b)=>a+(b-a)*f,sp=Math.round(A.star*mix(5,15)),nf=gf(g)*mix(.006+A.star*.004,.02+A.star*.012)+200*A.star;
+   G.rep=cl(G.rep+mix(.5+A.star*.2,1+A.star*.6),0,100);addSp(sp,g);addFans(g,nf)}
+  for(const g of G.groups){const k=g.stk||(g.stk={}),n=k[A.id]||0;k[A.id]=(top[A.id+'s']||[]).includes(g)?Math.min(3,n+1):Math.max(0,n-1)}}
  G.awE=[];for(const g of G.groups){g.yq=[];g.ysale=0}return out}
 
 // ---- 大型事業與收購 ----
@@ -517,7 +533,7 @@ function year(){
  const had=awGroups().length,aw=awResult(),w=aw.filter(x=>x.t);
   // 拿到大賞的團體各有一段捧盃畫面，星數最高的壓軸，最後才是總結
   const D1={};for(const x of aw)if(x.big)(D1[x.gid]=D1[x.gid]||[]).push(x);
-  Object.values(D1).map(l=>l.sort((a,b)=>b.star-a.star)).sort((a,b)=>a[0].star-b[0].star).forEach(l=>push({k:'dae',gid:l[0].gid,g:l[0].g,y:date(G.day-1).y,list:l.map(x=>({a:x.a,c:x.c,star:x.star,t:x.t,nth:x.nth}))}));
+  Object.values(D1).map(l=>l.sort((a,b)=>b.star-a.star)).sort((a,b)=>a[0].star-b[0].star).forEach(l=>push({k:'dae',gid:l[0].gid,g:l[0].g,y:date(G.day-1).y,list:l.map(x=>({a:x.a,c:x.c,star:x.star,t:x.t,ts:x.ts,crown:x.crown,nth:x.nth}))}));
   push({k:'award',list:aw,had,y:date(G.day-1).y,rank:rank(),v:value()});if(w.length)log(`年末頒獎季抱回 ${w.length} 座獎！`,'good')}
 
 // ---- 設施與經營 ----

@@ -253,11 +253,11 @@ missions:[
   {id:'kgma',n:'Korea Grand Music Awards',s:'KGMA',star:2,fee:1500,min:20000,w:{song:4,fan:3,stage:3},need:[36,48,74],d:'近年新設的典禮，各項平均'},
   {id:'aaa',n:'Asia Artist Awards',s:'AAA',star:2,fee:2500,min:50000,w:{glob:5,fan:3,rep:2},need:[36,49,75],d:'亞洲人氣與話題，歌手演員同台'},
   {id:'sma',n:'首爾歌謠大賞',s:'SMA',star:3,fee:5000,min:150000,w:{song:4,fan:3,rep:3},need:[46,60,82],d:'老牌典禮，本賞名額多'},
-  {id:'mma',n:'Melon Music Awards',s:'MMA',star:3,fee:8000,min:300000,w:{song:8,fan:2},need:[50,65,87],d:'音源成績決定一切'},
-  {id:'gda',n:'金唱片大賞',s:'GDA',star:4,fee:15000,min:600000,w:{sale:5,song:5},need:[55,70,90],d:'被稱為韓國葛萊美，看銷量與音源'},
-  {id:'mama',n:'MAMA Awards',s:'MAMA',star:5,fee:40000,min:1500000,w:{song:3,sale:2,fan:2,stage:2,glob:1},need:[60,76,94],d:'規模最大的年末盛典，全方位評比'},
+  {id:'mma',n:'Melon Music Awards',s:'MMA',star:3,fee:8000,min:300000,w:{song:8,fan:2},need:[50,65,87],d:'音源成績決定一切',cat:[{n:'年度藝人',w:{song:5,fan:5},need:87},{n:'年度歌曲',w:{song:9,rep:1},need:87},{n:'年度專輯',w:{sale:6,song:4},need:87}]},
+  {id:'gda',n:'金唱片大賞',s:'GDA',star:4,fee:15000,min:600000,w:{sale:5,song:5},need:[55,70,90],d:'被稱為韓國葛萊美，看銷量與音源',cat:[{n:'年度藝人',w:{fan:5,stage:3,rep:2},need:88},{n:'年度歌曲',w:{song:9,fan:1},need:88},{n:'年度專輯',w:{sale:9,song:1},need:88}]},
+  {id:'mama',n:'MAMA Awards',s:'MAMA',star:5,fee:40000,min:1500000,w:{song:3,sale:2,fan:2,stage:2,glob:1},need:[60,76,94],d:'規模最大的年末盛典，全方位評比',cat:[{n:'年度藝人',w:{fan:4,stage:3,rep:2,glob:1},need:94},{n:'年度歌曲',w:{song:8,stage:2},need:94},{n:'年度專輯',w:{sale:8,glob:2},need:94}]},
   {id:'ama',n:'全美音樂獎',s:'AMA',star:6,fee:150000,min:6000000,w:{glob:6,fan:3,sale:1},need:[null,82,96],d:'歐美與海外粉絲的投票戰'},
-  {id:'gram',n:'葛萊美獎',s:'葛萊美',star:7,fee:400000,min:12000000,w:{song:6,glob:3,rep:1},need:[null,90,101],d:'學院評審制。入圍就是歷史'}],
+  {id:'gram',n:'葛萊美獎',s:'葛萊美',star:7,fee:400000,min:12000000,w:{song:6,glob:3,rep:1},need:[null,90,101],d:'學院評審制。入圍就是歷史',cat:[{n:'年度製作',w:{song:6,rep:2,glob:2},need:105},{n:'年度歌曲',w:{song:9,glob:1},need:105},{n:'年度專輯',w:{sale:5,song:3,glob:2},need:105}]}],
  // ---- 大型事業 ----  每升一級花費 2.3 倍，投入金額會計入公司市值
  mega:[
   {id:'fund',n:'社會公益基金會',c:200000,o:3,d:'每月名聲 +0.5'},

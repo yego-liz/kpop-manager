@@ -49,8 +49,20 @@ const aceBar=()=>{if(!aceOn())return'';const b=Math.floor(G.day/28)*28;return`<h
 const clashNote=o=>{if(!aceOn())return'';const c=E.clashOf(o),a=c.hit[0]?.[1],w=a&&E.clashFree(o),dd=d=>{const x=E.date(d);return`${x.m} 月第 ${x.w} 週`};return`<div class="clash ${a?'bad2':'ok2'}">${a?face(a.look[0],'',Art.GC[a.col]+'66'):''}<div class="g"><b>${a?`會撞上 ${a.n}`:'沒有撞到王牌團'}</b><br>預計 ${dd(c.d0)}發行，打歌到 ${dd(c.d1)}。${a?`${c.n} 週裡有 ${c.hit.length} 週重疊。${w?`晚 ${w} 天開始製作就能避開。`:'最近三個月都避不開。'}`:''}</div></div>`};
 const yr=g=>(g.mh||[]).reduce((a,b)=>a+b,0)+(g.mi||0);
 const gst=g=>g.ai?.on?g.ai.s:g.proj?`製作「${g.proj.title}」`:g.promo?'打歌中':g.show?(g.show.tour?'世界巡演中':'籌備演唱會'):g.debut?'空檔期':'等待出道';
-// 收益一覽：每團一列，近一年淨收益長條與代管開關
-const board=()=>{const l=G.groups.filter(g=>g.debut);if(!l.length)return'';const mx=Math.max(1,...l.map(g=>Math.abs(yr(g))));return`<h2>收益一覽</h2><p class="dim">扣除製作費、分成與代管獎金後的淨收益</p>${l.slice().sort((a,b)=>yr(b)-yr(a)).map(g=>`<div class="it" style="padding:8px 0"><div class="row nw"><span style="width:12px;height:12px;flex:none;background:${Art.GC[g.color]};border:2px solid var(--ink)"></span><div class="g"><h3>${esc(g.n)}</h3><span class="dim">${esc(gst(g))}</span></div><div class="r">近一年 ${money2(yr(g))}<br><span class="dim">本月 ${money2(g.mi||0)}</span></div></div><div class="row nw" style="margin-top:6px">${bar(Math.abs(yr(g))/mx*100,yr(g)<0?'r':'t')}${btn('ai',g.id,g.ai?.on?'代管中':'交給經紀人','sm '+(g.ai?.on?'on':''))}</div></div>`).join('')}<div class="led"><b>合計（近一年）</b>${money2(l.reduce((a,g)=>a+yr(g),0))}</div>`};
+
+// 一個團的詳情，由收益一覽打開
+const grpCard=g=>{const pos=E.positions(g),F=E.gf(g),mg=G.staff.filter(s=>s.role=='mgr'&&s.gid==g.id);return`
+ <div class="row" style="align-items:start">${E.mem(g).map(a=>`<button data-a="artist" data-v="${a.id}" style="padding:4px;border:0;box-shadow:none;background:none;font-size:14px;line-height:1.3;text-align:center;width:82px"><span style="display:grid;place-items:center">${face(a.look,'',Art.GC[g.color]+'66')}</span>${esc(a.n)}<br><span class="dim" style="font-size:13px">${(pos[a.id]||['成員']).join(' ')}</span></button>`).join('')}</div>
+ <div class="kp"><div><span>粉絲</span><b class="big">${num(F)}</b></div><div><span>累計營收</span><b class="big">${fmt(g.total)}</b></div></div>
+ ${F?Object.entries(D.regions).map(([k,n])=>`<div class="row nw" style="font-size:15px"><span style="width:112px">${n}</span>${bar(g.fans[k]/F*100,'t')}<b style="width:84px;text-align:right">${num(g.fans[k])}</b></div>`).join(''):''}
+ <p class="dim">${lang(E.mem(g))}</p>
+ <p class="dim">經紀人：${mg.map(s=>esc(s.n)).join('、')||'<span class="bad">無，接不到通告</span>'}　一位 ${g.wins} 次　${g.debt>0?`待回收成本 ${fmt(g.debt)}`:'已開始分成'}${g.end?`　合約剩 ${Math.max(0,((g.end-G.day)/336)).toFixed(1)} 年`:''}</p>
+ ${g.proj?`<p><b>製作中「${esc(g.proj.title)}」</b> ${D.phases[g.proj.ph]}</p>${bar(((g.proj.ph+1)-g.proj.left/Math.ceil(D.types[g.proj.type].days/5))*20)}`:''}${g.show?`<p><b>${g.show.tour?`世界巡演第 ${g.show.tour.i+1}/${g.show.tour.l.length} 站：`:''}${D.venues.find(v=>v.id==g.show.vid).n}${g.show.tour?'':'演唱會'}</b>　${ds(g.show.d0)}開唱</p>`:''}
+ <div class="row" style="margin-top:8px">${btn('song',g.id,g.debut?'製作新歌':'製作出道曲','pri',g.proj||g.show)}${g.lastO?btn('again',g.id,'沿用上次配置','',g.proj||g.show):''}${btn('show',g.id,'籌備演唱會','',!g.debut||g.proj||g.show)}${g.debut?btn('ai',g.id,g.ai?.on?'代管設定':'經紀人代管',g.ai?.on?'on':''):''}${btn('gset',g.id,'團體設定')}${btn('grest',g.id,E.restWait(g)?`全團休養（${E.restWait(g)} 天後）`:`全團休養（${E.restCost(g)} 星光點）`,'',E.restWait(g)||G.sp<E.restCost(g))}</div>
+ ${g.aw.length?`<p class="dim">獎項：${g.aw.slice(-5).join('、')}</p>`:''}`};
+const gSel=()=>E.grp(sub.g??(G.groups.length==1?G.groups[0].id:0))||null,dot=g=>`<span style="width:12px;height:12px;flex:none;background:${Art.GC[g.color]};border:2px solid var(--ink)"></span>`;
+// 收益一覽：每團一列，近一年淨收益長條與代管開關；點開往下展開詳情，一次一團，只有一團時預設打開
+const board=()=>{const l=G.groups.slice().sort((a,b)=>!!b.debut-!!a.debut||yr(b)-yr(a));if(!l.length)return'';const mx=Math.max(1,...l.map(g=>Math.abs(yr(g)))),c=gSel();return`<h2>收益一覽</h2><p class="dim">扣除製作費、分成與代管獎金後的淨收益。點團名看詳情，再點空白處收起。</p>${l.map(g=>`<div class="gr ${g==c?'op':''}"><button class="gh" data-a="gopen" data-v="${g.id}" aria-expanded="${g==c}">${dot(g)}<span class="g"><b>${esc(g.n)}</b><small>${esc(gst(g))}</small></span>${g.debut?`<span class="r">近一年 ${money2(yr(g))}<small>本月 ${money2(g.mi||0)}</small></span>`:''}<span class="ar">${g==c?'－':'＋'}</span></button>${g.debut?`<div class="row nw gb">${bar(Math.abs(yr(g))/mx*100,yr(g)<0?'r':'t')}${btn('ai',g.id,g.ai?.on?'代管中':'交給經紀人','sm '+(g.ai?.on?'on':''))}</div>`:''}${g==c?`<div class="gd"><div class="row" style="margin-bottom:6px"><span class="tag">${E.gtype(g)}</span>${ordTag(g)}</div>${grpCard(g)}</div>`:''}</div>`).join('')}<div class="led"><b>合計（近一年）</b>${money2(l.reduce((a,g)=>a+yr(g),0))}</div>`};
 
 // 舊存檔的「大賞」「得獎」和新的年度獎項都算大獎
 const isBigAw=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x);
@@ -77,16 +89,7 @@ art(){
 grp(){
  const f=G.artists.filter(a=>!a.gid).length;
  return`<div class="row"><h2 class="g" style="margin:0">團體（${G.groups.length} / ${E.maxGrp()}）</h2>${btn('form','','組成新團體','pri',!f||G.groups.length>=E.maxGrp())}</div>${G.groups.length?'':'<p>還沒有團體。練習生四維平均到 35 再組團，出道成績會比較好看。</p>'}
- ${awBar()}${ordBar()}${board()}${G.groups.length?'<h2>團體詳情</h2>':''}
- ${G.groups.map(g=>{const pos=E.positions(g),F=E.gf(g),mg=G.staff.filter(s=>s.role=='mgr'&&s.gid==g.id);return`<div class="it"><h2 style="margin-top:6px"><span style="display:inline-block;width:14px;height:14px;background:${Art.GC[g.color]};border:2px solid var(--ink)"></span> ${esc(g.n)} <span class="tag">${E.gtype(g)}</span>${ordTag(g)}</h2>
- <div class="row" style="align-items:start">${E.mem(g).map(a=>`<button data-a="artist" data-v="${a.id}" style="padding:4px;border:0;box-shadow:none;background:none;font-size:14px;line-height:1.3;text-align:center;width:82px"><span style="display:grid;place-items:center">${face(a.look,'',Art.GC[g.color]+'66')}</span>${esc(a.n)}<br><span class="dim" style="font-size:13px">${(pos[a.id]||['成員']).join(' ')}</span></button>`).join('')}</div>
- <div class="kp"><div><span>粉絲</span><b class="big">${num(F)}</b></div><div><span>累計營收</span><b class="big">${fmt(g.total)}</b></div></div>
- ${F?Object.entries(D.regions).map(([k,n])=>`<div class="row nw" style="font-size:15px"><span style="width:112px">${n}</span>${bar(g.fans[k]/F*100,'t')}<b style="width:84px;text-align:right">${num(g.fans[k])}</b></div>`).join(''):''}
- <p class="dim">${lang(E.mem(g))}</p>
- <p class="dim">經紀人：${mg.map(s=>esc(s.n)).join('、')||'<span class="bad">無，接不到通告</span>'}　一位 ${g.wins} 次　${g.debt>0?`待回收成本 ${fmt(g.debt)}`:'已開始分成'}${g.end?`　合約剩 ${Math.max(0,((g.end-G.day)/336)).toFixed(1)} 年`:''}</p>
- ${g.proj?`<p><b>製作中「${esc(g.proj.title)}」</b> ${D.phases[g.proj.ph]}</p>${bar(((g.proj.ph+1)-g.proj.left/Math.ceil(D.types[g.proj.type].days/5))*20)}`:''}${g.show?`<p><b>${g.show.tour?`世界巡演第 ${g.show.tour.i+1}/${g.show.tour.l.length} 站：`:''}${D.venues.find(v=>v.id==g.show.vid).n}${g.show.tour?'':'演唱會'}</b>　${ds(g.show.d0)}開唱</p>`:''}
- <div class="row" style="margin-top:8px">${btn('song',g.id,g.debut?'製作新歌':'製作出道曲','pri',g.proj||g.show)}${g.lastO?btn('again',g.id,'沿用上次配置','',g.proj||g.show):''}${btn('show',g.id,'籌備演唱會','',!g.debut||g.proj||g.show)}${g.debut?btn('ai',g.id,g.ai?.on?'代管設定':'經紀人代管',g.ai?.on?'on':''):''}${btn('gset',g.id,'團體設定')}${btn('grest',g.id,E.restWait(g)?`全團休養（${E.restWait(g)} 天後）`:`全團休養（${E.restCost(g)} 星光點）`,'',E.restWait(g)||G.sp<E.restCost(g))}</div>
- ${g.aw.length?`<p class="dim">獎項：${g.aw.slice(-5).join('、')}</p>`:''}</div>`}).join('')}
+ ${awBar()}${ordBar()}${board()}
  ${G.releases.length?`<h2>作品紀錄</h2>${G.releases.slice(0,12).map(r=>`<div class="led"><span class="g">${esc(r.g)}「${esc(r.t)}」<br><span class="dim">${D.genres[r.genre]} × ${D.concepts[r.concept]}</span></span><span class="r">評分 ${r.scores.reduce((a,b)=>a+b)}/40<br><span class="dim">${num(r.copies)} 張</span></span></div>`).join('')}`:''}
  ${hall()}`},
 jobs(){
@@ -247,7 +250,7 @@ const A={
  schedok(){const{v,s}=modal;if(v=='class')G.sched=s;else if(v[0]=='g')E.grp(+v.slice(1)).sched=s;else E.art(+v.slice(1)).sched=s;G.flags.sched=1;close();return 1},schedoff(){E.art(+modal.v.slice(1)).sched=null;close();return 1},
  form(){open({k:'form',n:D.gname[Math.random()*D.gname.length|0],m:[],color:G.groups.length%8,surv:0});return 1},gname(){modal.n=D.gname[Math.random()*D.gname.length|0]},
  pickm(v){keep();v=+v;const m=modal.m;m.includes(v)?m.splice(m.indexOf(v),1):m.length<E.MAXM&&m.push(v)},col(v){keep();modal.color=+v},surv(v){keep();modal.surv=+v},
- mkgrp(){keep();if(err(E.mkGroup(modal))){tune([523,659,784,1047]);tab='grp';close();return 1}},
+ mkgrp(){keep();if(err(E.mkGroup(modal))){tune([523,659,784,1047]);tab='grp';sub.g=G.groups.at(-1).id;close();return 1}},
  song(v){open({k:'song',id:+v,o:{type:1,genre:0,concept:0,prod:0,mv:1,mkt:[0],title:''}});return 1},
  push(){keep();modal.o.push=modal.o.push?0:1},
  songok(){keep();if(err(E.startProj(modal.id,modal.o))){tune([523,659]);close();return 1}},
@@ -256,7 +259,7 @@ const A={
   if(v){const l=[];for(let i=0;i<9;i++)for(let j=0;j<9;j++)if(i!=L.genre||j!=L.concept)l.push([i,j,(G.known[i+'-'+j]?D.aff[i][j]:1.2)+(G.trend.g==i)*.5+(G.trend.c==j)*.5+Math.random()*.3]);[o.genre,o.concept]=l.sort((a,b)=>b[2]-a[2])[0]}$('tt')&&($('tt').value='')},
  ai(v){open({k:'ai',id:+v});return 1},aimode(v){const g=E.grp(modal.id);g.ai={on:0,...g.ai,mode:v}},aion(){const g=E.grp(modal.id);if(err(E.setAi(g,!g.ai?.on)))tune([523,659])},
  awsel(){open({k:'awsel'});return 1},aw(v){const[a,g]=v.split(':');err(E.awToggle(a,+g))},awop(v){modal.o=modal.o==v?'':v},awauto(){const n=E.awReco();toast(n?'已改成推薦的典禮':'目前沒有推薦的典禮');if(n)tune([523,659])},
- teamr(v){teamR=v},tgt(v){open({k:'tgt',id:+v,g:''});return 1},tgts(v){tgSex=v},sin(v){modal.sin=Math.max(0,sinL()+ +v)},grest(v){const g=E.grp(+v);if(err(E.restGrp(+v))){toast(`${g.n} 全團休養，體力 +30、壓力 -20`,'y');tune([523,659,784])}},tgtg(v){modal.g=v;$('md').scrollTop=0},tgtok(v){if(err(E.sendTarget(modal.id,v,sinL()))){tune([523,659]);close();return 1}},
+ gopen(v){sub.g=gSel()?.id==+v?0:+v;if(sub.g)setTimeout(()=>{const e=document.querySelector('.gr.op'),P=$('pn');if(e)P.scrollTop+=e.getBoundingClientRect().top-P.getBoundingClientRect().top-8})},teamr(v){teamR=v},tgt(v){open({k:'tgt',id:+v,g:''});return 1},tgts(v){tgSex=v},sin(v){modal.sin=Math.max(0,sinL()+ +v)},grest(v){const g=E.grp(+v);if(err(E.restGrp(+v))){toast(`${g.n} 全團休養，體力 +30、壓力 -20`,'y');tune([523,659,784])}},tgtg(v){modal.g=v;$('md').scrollTop=0},tgtok(v){if(err(E.sendTarget(modal.id,v,sinL()))){tune([523,659]);close();return 1}},
  mega(v){err(E.megaUp(v))&&tune([392,523,659])},buy(v){const r=G.rivals.find(x=>x.n==v);open({k:'confirm',t:`收購${v}？`,x:`花費 ${fmt(E.buyCost(r))}。對方會從排行榜消失，成為你的旗下廠牌，每月上繳約 ${fmt(r.v*.004)}。`,act:'buyok',v,y:'確定收購'});return 1},buyok(v){if(err(E.buyout(v)))tune([523,659,784,1047]);close();return 1},
  tour(v){open({k:'tourplan',id:+v,n:2,l:[]});return 1},tn(v){modal.n=+v},tadd(v){modal.l.push(v)},tdel(v){modal.l.splice(+v,1)},tup(v){const l=modal.l,i=+v;[l[i-1],l[i]]=[l[i],l[i-1]]},tgo(){if(err(E.startTour(modal.id,modal.l,modal.n))){tune([523,659,784]);close();return 1}},
  show(v){open({k:'concert',id:+v,n:1});return 1},shn(v){modal.n=+v},shok(v){if(err(E.startShow(modal.id,v,modal.n))){tune([523,659]);close();return 1}},
@@ -281,6 +284,8 @@ const A={
  new(){open({k:'confirm',t:'重新開局？',x:'目前進度會被覆蓋。手動存檔會留著，按「讀」還能回來。',act:'totitle',v:'',y:'重新開始'});return 1}};
 for(const k of['type','genre','concept','prod','mv','mkt'])A['o-'+k]=setO(k);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!AC)try{AC=new(self.AudioContext||self.webkitAudioContext)()}catch(e){}beep(880,.04,.025);if(!A[b.dataset.a](b.dataset.v))draw()});
+// 團體詳情打開時，點分頁裡的空白處就收起，並捲回那一團（掛在側欄上，iOS 的 Safari 才收得到）
+$('side').addEventListener('click',e=>{if(tab!='grp'||modal||e.target.closest('button,[data-a],input,a'))return;const g=document.querySelector('.gr.op')&&gSel();if(!g)return;sub.g=0;draw();const r=document.querySelector(`.gh[data-v="${g.id}"]`),P=$('pn');if(r)P.scrollTop+=r.getBoundingClientRect().top-P.getBoundingClientRect().top-60});
 document.addEventListener('pointerdown',()=>hold=true,true);for(const x of['pointerup','pointercancel'])document.addEventListener(x,()=>setTimeout(()=>hold=false,60),true);
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea')){if(e.key=='Enter'&&e.target.id=='cn')A.start();return}if(e.key=='Escape'&&modal&&G&&G.queue[0]!=modal)close();if(e.key==' '&&!modal&&e.target==document.body){speed=speed?0:1;draw();e.preventDefault()}if('123'.includes(e.key)&&!modal){speed=[1,2,5][e.key-1];draw()}});
 

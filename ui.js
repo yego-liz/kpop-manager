@@ -94,7 +94,7 @@ jobs(){
 team(){
  const o=D.offices[G.office];
  return`<div class="row"><h2 class="g" style="margin:0">工作團隊（${G.staff.length} / ${o.staff}）</h2>${btn('recruit','','招募員工','pri',G.staff.length>=o.staff)}</div>
- ${Object.keys(D.roles).map(r=>{const l=G.staff.filter(s=>s.role==r);return`<h2>${D.roles[r].n}</h2><p class="dim">${D.roles[r].d}${r=='care'&&l.length?`目前活動體力消耗 -${Math.round((1-E.careK())*100)}%。`:''}</p>${l.map(s=>{let t='';
+ ${Object.keys(D.roles).map(r=>{const l=G.staff.filter(s=>s.role==r);return`<h2>${D.roles[r].n}</h2><p class="dim">${D.roles[r].d}${r=='care'&&l.length?`目前活動體力消耗 -${Math.round((1-E.careK())*100)}%。`:''}</p>${r=='scout'&&l.length?fullTx():''}${l.map(s=>{let t='';
   if(s.study)t=`<span class="tag y">進修中，剩 ${s.study} 天</span>`;else if(r=='scout')t=s.task?`<span class="tag t">${s.task.who?'':'在'}${esc(E.taskN(s.task))}，剩 ${s.task.left} 天</span>${s.task.g?` <span class="tag">${s.task.g=='f'?'女生':'男生'}</span>`:''}`:'<span class="tag">待命中</span>';
   else if(r=='mgr'){const g=E.grp(s.gid);t=`<span class="tag ${g?'t':''}">${g?esc(g.n):'未分配團體'}</span> <span class="tag">${D.mgrFocus[s.focus].n}</span>`}
   return`<div class="it"><div class="row nw">${face(s.look)}<div class="g"><h3>${esc(s.n)}</h3><div class="row nw" style="font-size:15px">能力${bar(s.sk,'t')}<b>${Math.floor(s.sk)}</b></div>${t}</div></div><div class="row" style="margin-top:8px">${r=='scout'?btn('scout',s.id,'派任務','sm pri',s.task||s.study)+btn('tgt',s.id,'指定招募','sm',s.task||s.study):''}${r=='scout'&&s.task&&!s.task.who?btn('reptog',s.id,`自動重複：${s.task.rep?'開':'關'}`,'sm '+(s.task.rep?'on':'')):''}${r=='mgr'?btn('mgr',s.id,'指派工作','sm pri'):''}${btn('study',s.id,`進修 ${fmt(E.studyCost(s))}`,'sm',s.study||s.task||s.sk>=99||G.money<E.studyCost(s))}${btn('fire',s.id,'解聘','sm')}<span class="dim">月薪 ${fmt(E.wage(s))}</span></div></div>`}).join('')||'<p class="tag">尚未聘用</p>'}`}).join('')}`},
@@ -230,7 +230,7 @@ const A={
  plok(){const h=Scene.ghost,e=h.obj?E.moveTo(h.obj,h.x,h.y,h.r):E.build(h.t,h.x,h.y,h.r);if(err(e)){tune([392,523]);Scene.done();next();return 1}},plno(){Scene.done()},spin(){Scene.spin()},shift(){const o=modal.o;close();Scene.place(o.t,o);draw();return 1},speed(v){speed=+v},close,
  start(){const n=$('cn').value.trim();const b=modal.born&&D.crisis.born;G=E.create(n);if(b){G.money+=b.m;G.sp+=b.sp}Scene.reset();view();save();next();return 1},
  choose(v){modal.res=E.resolve(modal,+v)||'……';beep(600)},
- sign(v){const n=G.staff.filter(s=>s.task?.rep).length;if(err(E.sign(+v))){tune([523,784]);if(n&&E.full())toast('藝人名額已滿，星探的自動重複已關閉','y')}},nocand(){E.dropCands(modal.ids);close();return 1},
+ sign(v){err(E.sign(+v))&&tune([523,784])},nocand(){E.dropCands(modal.ids);close();return 1},
  artist(v){open({k:'artist',id:+v});return 1},rest(v){const a=E.art(+v);a.off={why:'休假',until:G.day+3}},dism(v){open({k:'dism',id:+v});return 1},dismiss(v){const n=E.art(+v)?.n;E.release(+v);toast(`已與${n}解約`);close();return 1},
  sched(v){const t=v[0]=='a'?E.art(+v.slice(1)):v[0]=='g'?E.grp(+v.slice(1)):null;open({k:'sched',v,b:'D',t:t?t.n+' ':'練習生班',s:t?(v[0]=='a'?E.schedOf(t):t.sched):G.sched});return 1},
  brush(v){modal.b=v},day(v){const s=[...modal.s];s[v]=modal.b;modal.s=s.join('')},preset(v){modal.s=D.presets[v]},

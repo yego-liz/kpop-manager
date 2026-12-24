@@ -61,7 +61,7 @@ const signFee=a=>Math.round((100+pscore(a)**1.6*1.2*a.pot)*(1+(PL('elite')?.c||0
 function create(name){
  G={v:2,uid:0,name:name||'星途娛樂',day:0,money:60000,rep:50,office:0,rooms:[{t:'office',lv:1,x:0,y:0},{t:'dance',lv:1,x:4,y:0}],deco:[{t:'plant',x:0,y:7}],sp:0,cmb:[],seen:{},evl:[],tips:{},tut:0,staff:[],artists:[],cands:[],groups:[],offers:[],log:[],queue:[],
   rel:{tv:10,brand:5,fest:15,sea:0,digi:10},st:{},rivals:D.rivals.map(([n,v])=>({n,v})),hist:[],led:{},lastLed:{},inc:0,exp:0,releases:[],known:{},
-  trend:{g:0,c:0},sched:'VDVDAXX',mission:0,loan:0,bail:0,ended:false,pol:{},auto:true,flags:{jobs:0,wins:0,shows:0,awards:0,disband:0},mega:{},subs:[],trophy:{},awE:[]};
+  trend:{g:0,c:0},sched:'VDVDAXX',mission:0,mv:1,loan:0,bail:0,ended:false,pol:{},auto:true,flags:{jobs:0,wins:0,shows:0,awards:0,disband:0},mega:{},subs:[],trophy:{},awE:[]};
  newTrend();scan(true);
  const s=mkStaff('scout',22,28),m=mkStaff('mgr',24,30);G.staff.push(s,m);
  for(const g of['f','f']){const a=mkArtist({g,sk:20});a.pot=Math.max(a.pot,1);G.artists.push(a)}
@@ -386,7 +386,7 @@ function tick(){
  }
  for(const s of G.staff){if(s.cd>0)s.cd--;s.sk=Math.min(99,s.sk+.012*(1+roomLv('office')*.2));if(s.study&&--s.study==0){s.sk=Math.min(99,s.sk+ri(3,6));log(`${s.n}進修歸來，能力提升。`,'good')}if(s.task&&--s.task.left<=0)scoutBack(s)}
  if(d%7==0)week();if(d%28==0)month();if(d%336==0)year();crisisDay();
- while(G.mission<D.missions.length&&D.missions[G.mission].ok(G)){const m=D.missions[G.mission++];if(m.r)money(m.r,'目標獎金');log(`達成目標：${m.t}${m.r?`（+${fmt(m.r)}）`:''}`,'good');push({k:'goal',t:m.t,r:m.r,next:D.missions[G.mission]?.t})}
+ while(G.mission<D.missions.length&&D.missions[G.mission].ok(G)){const m=D.missions[G.mission++];if(m.id&&G.mdone?.includes(m.id))continue;if(m.r)money(m.r,'目標獎金');log(`達成目標：${m.t}${m.r?`（+${fmt(m.r)}）`:''}`,'good');push({k:'goal',t:m.t,r:m.r,next:D.missions[G.mission]?.t})}
  if(d%336==280&&awGroups().length){awAuto(true);if(awGroups().some(g=>!g.ai?.on))push({k:'awsel'})}
  if(!G.ended&&rank()==1){G.ended=true;push({k:'end'})}}
 // ---- 對手王牌團與公司內排名（數值在 data.js 的 aces）----
@@ -556,6 +556,8 @@ function rename(g){const hit={};for(const a of[...g.artists,...g.cands]){const n
 // 舊存檔轉換
 function migrate(g){G=g;rename(g);
  // 戀愛禁令改成形象管理守則
+ // 目標清單 2026-12-24 重排，停在舊清單哪一項就換到新的位置；已經領過獎金、但在新清單排到後面的記在 mdone，輪到時跳過
+ if(!g.mv){g.mv=1;const m=g.mission,T={9:[8,['mapo']],10:[8,['mapo','win']],15:[16,[]],16:[16,['dome']],17:[17,['dome']]}[m];if(T)[g.mission,g.mdone]=T;else if(m>=18)g.mission=m+1}
  g.pol=g.pol||{};if('date'in g.pol){if(g.pol.date)g.pol.img=true;delete g.pol.date}
  for(const[k,v]of Object.entries({mega:{},subs:[],trophy:{},awE:[]}))if(!g[k])g[k]=v;
  // 舊存檔的連霸紀錄屬於公司，依各團得獎紀錄換算成團體自己的

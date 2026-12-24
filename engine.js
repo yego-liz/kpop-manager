@@ -110,23 +110,35 @@ function addFans(g,n,bias){
  for(const r of RG)g.fans[r]=Math.max(0,g.fans[r]+n*w[r]/t*(n>0?Math.max(0,1-(g.fans[r]/CAP[r]/capK(ms.length))**.6):1)*(n>0&&r!='kr'?lk:1)*(n>0&&ps?(r=='kr'?1-ps.k:1+ps.o):1)*(n>0&&r=='jp'&&G.st.japan?1.6:1)*(n>0&&r=='we'&&G.st.usa?1.8:1));g.peak=Math.max(g.peak||0,gf(g))}
 
 // ---- 星探 ----
-function sendScout(sid,lid,rep,sex=''){const s=stf(sid),l=D.locs.find(x=>x.id==lid);if(!s||s.task||s.study||G.office+1<l.o)return'現在不能派遣';if(!pay(l.c,'星探'))return'資金不足';s.sex=sex;s.task={l:lid,left:l.days,rep:!!rep,g:sex};return''}
+function sendScout(sid,lid,rep,sex=''){const s=stf(sid),l=D.locs.find(x=>x.id==lid);if(!s||s.task||s.study||G.office+1<l.o)return'現在不能派遣';if(!pay(l.c,'星探'))return'資金不足';s.sex=sex;s.rp=null;s.task={l:lid,left:l.days,rep:!!rep,g:sex};return''}
 // 指定招募：鎖定一位藝人，成功率看星探能力、公司名聲與對方實力
 const tgtCost=r=>Math.round(600*2.2**(topOf(r)-5)/10)*10;
-const SIN=30; // 招募誠意：花星光點，該次成功率 +10%
-const tgtP=(s,r,sin)=>cl((sin?.1:0)+.08+s.sk/100*.95+G.rep/600+G.office*.03-(topOf(r)-6)*.13,.03,.95);
-function sendTarget(sid,n,sin){const s=stf(sid),r=ROSTER.find(x=>x.n==n&&!x.left);if(!s||s.task||s.study||!r)return'現在不能派遣';if([...G.artists,...G.cands].some(a=>a.n==n))return'已經在公司了';if(G.staff.some(x=>x.task?.who==n))return'已有星探在接觸';if(sin&&G.sp<SIN)return'星光點不足';if(!pay(tgtCost(r),'星探'))return'資金不足';if(sin)G.sp-=SIN;s.task={who:n,left:12,sin:sin?1:0};return''}
+const SIN=30; // 招募誠意：每一級花這麼多星光點，該次成功率 +10%
+const tgtP=(s,r,sin)=>Math.min(.95,(+sin||0)*.1+cl(.08+s.sk/100*.95+G.rep/600+G.office*.03-(topOf(r)-6)*.13,.03,.95));
+const sinNeed=(s,r)=>Math.ceil((.95-tgtP(s,r))*10-1e-9); // 加到最高 95% 需要幾級，超過的不收
+// 自動重複派遣：名額滿了或資金不夠就關掉
+const full=()=>G.artists.length>=D.offices[G.office].tr;
+const repSet=(sid,on)=>{const t=stf(sid)?.task;if(!t||t.who)return'這名星探現在沒有在外面找人';if(on&&full())return'藝人名額已滿，先空出名額才能自動重複';t.rep=!!on;return''};
+const REPN=8; // 資金低於幾趟的費用就停
+const repWhy=l=>full()?'藝人名額已滿':G.money<=l.c*REPN?`資金低於 ${REPN} 趟的費用（${fmt(l.c*REPN)}）`:'';
+// 簽滿的當下就說明：自動重複停下來，還在外面的星探帶回來的人會簽不下
+function repStop(){const S=G.staff.filter(s=>s.role=='scout'),off=S.filter(s=>s.task?.rep||s.rp),out=S.filter(s=>s.task);for(const s of off){if(s.task)s.task.rep=false;s.rp=null}
+ if(!off.length&&!out.length)return;const x=[off.length?`${off.map(s=>s.n).join('、')}的自動重複已關閉，不會再自動出門。`:'',...out.map(s=>`${s.n}還在${s.task.who?'':'外面找人：'}${taskN(s.task)}，${s.task.left} 天後回來，帶回的人現在簽不下。`),'可以先搬到更大的據點，或和藝人解約。'].join('');
+ log(`藝人名額已滿。${off.length?`${off.map(s=>s.n).join('、')}的自動重複已關閉。`:''}`,'info');push({k:'info',t:`藝人名額已滿（${G.artists.length} / ${D.offices[G.office].tr}）`,x})}
+// 自動重複：等玩家看完這批候選人，確認還有名額和資金才再出門
+function repGo(){for(const s of G.staff)if(s.rp&&!G.queue.some(e=>e.k=='cands'&&e.staff==s.id&&e.ids.some(i=>G.cands.some(a=>a.id==i)))){const t=s.rp,l=D.locs.find(x=>x.id==t.l);s.rp=null;const off=repWhy(l)||sendScout(s.id,t.l,true,t.g);if(off){log(`${off}，${s.n}的自動重複已關閉。`,'info');push({k:'info',t:'星探這次沒有再出門',x:`${off}，${s.n}的自動重複已關閉。之後可以到「團隊」重新派任務。`,staff:s.id})}}}
+function sendTarget(sid,n,sin){const s=stf(sid),r=ROSTER.find(x=>x.n==n&&!x.left);if(!s||s.task||s.study||!r)return'現在不能派遣';if([...G.artists,...G.cands].some(a=>a.n==n))return'已經在公司了';if(G.staff.some(x=>x.task?.who==n))return'已有星探在接觸';sin=Math.min(+sin||0,sinNeed(s,r));if(G.sp<sin*SIN)return'星光點不足';if(!pay(tgtCost(r),'星探'))return'資金不足';G.sp-=sin*SIN;s.task={who:n,left:12,sin};return''}
 const taskN=t=>t.who?`接觸${t.who}`:D.locs.find(l=>l.id==t.l).n;
 function scoutBack(s){
  if(s.task.who){const r=ROSTER.find(x=>x.n==s.task.who),win=R()<tgtP(s,r,s.task.sin);s.task=null;s.sk=Math.min(99,s.sk+.6);if([...G.artists,...G.cands].some(a=>a.n==r.n))return;
   if(win){const a=mkArtist({who:r,sk:s.sk});G.cands.push(a);push({k:'cands',ids:[a.id],loc:`${r.src} ${r.n} 的約談`,staff:s.id});log(`${s.n}說服了${r.n}前來面談。`,'good')}else{log(`${s.n}沒能約到${r.n}，下次再試。`,'info');push({k:'info',t:'這次沒有談成',x:`${r.n}目前沒有加入的打算。星探能力、公司名聲和據點越好，成功率越高，隨時可以再試一次。`,staff:s.id})}return}
  const t=s.task,l=D.locs.find(x=>x.id==t.l);s.task=null;s.sk=Math.min(99,s.sk+.5);
  const n=l.num||(R()<s.sk/130?2:1),c=[];for(let i=0;i<n;i++){const a=mkArtist({g:t.g||undefined,b:l.b,pot:l.pot,sk:s.sk,nat:l.nat,luck:l.luck,ex:l.id=='ex'});c.push(a);G.cands.push(a)}
- push({k:'cands',ids:c.map(a=>a.id),loc:l.n,staff:s.id});
- if(t.rep&&G.money>l.c*8)sendScout(s.id,l.id,true,t.g)}
-function sign(id){const a=G.cands.find(x=>x.id==id);if(!a)return'';if(G.artists.length>=D.offices[G.office].tr)return'藝人名額已滿，請先升級據點';if(!pay(signFee(a),'簽約'))return'資金不足';G.cands=G.cands.filter(x=>x!=a);a.join=G.day;G.artists.push(a);log(`簽下練習生${a.n}。`,'good');return''}
+ let off='';if(t.rep){off=repWhy(l);if(!off)s.rp={l:l.id,g:t.g}}
+ if(off)log(`${off}，${s.n}的自動重複已關閉。`,'info');push({k:'cands',ids:c.map(a=>a.id),loc:l.n,staff:s.id,off})}
+function sign(id){const a=G.cands.find(x=>x.id==id);if(!a)return'';if(G.artists.length>=D.offices[G.office].tr)return'藝人名額已滿，請先升級據點';if(!pay(signFee(a),'簽約'))return'資金不足';G.cands=G.cands.filter(x=>x!=a);a.join=G.day;G.artists.push(a);log(`簽下練習生${a.n}。`,'good');if(full())repStop();return''}
 // 只婉拒這一批，其他星探同一天帶回來、還沒看過的人要留著
-const dropCands=ids=>{G.cands=ids?G.cands.filter(a=>!ids.includes(a.id)):[]};
+const dropCands=ids=>{G.cands=ids?G.cands.filter(a=>!ids.includes(a.id)):[];repGo()};
 // 解約：練習生直接離開；團員離開會影響團體，最後一人離開時團體解散
 const REL={fan:.08,str:10,rep:2};
 function release(id){
@@ -364,7 +376,7 @@ function army(e,i){const a=art(e.ctx.aid);if(!a)return'';if(i==0){a.off={why:'�
 
 // ---- 時間推進 ----
 function tick(){
- G.day++;const d=G.day;
+ repGo();G.day++;const d=G.day;
  G.artists.slice().forEach(doDay);
  for(const g of G.groups.slice()){
   if(g.proj)projDay(g);if(g.promo)promoDay(g);
@@ -564,6 +576,6 @@ function repay(n){n=Math.max(0,Math.min(n,G.loan,G.money));G.loan-=n;G.money-=n}
 // ---- 格式 ----
 const num=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 億':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:1)+' 萬':Math.round(n).toLocaleString('en-US')};
 const fmt=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 兆':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:a>=1e5?1:2)+' 億':Math.round(n).toLocaleString('en-US')+' 萬'};
-return{isBig,bigSt,bigNext:()=>(G.bgd||0)+AC.every,aceAw,aceAwN,aceOf,aceAt,clashOf,clashFree,aceStep,bigStep,polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awReco,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,offerDay,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,optOff,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
+return{isBig,bigSt,bigNext:()=>(G.bgd||0)+AC.every,aceAw,aceAwN,aceOf,aceAt,clashOf,clashFree,aceStep,bigStep,polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,sinNeed,full,repSet,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awReco,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,offerDay,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,optOff,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
 })();
 if(typeof module!='undefined')module.exports=E;

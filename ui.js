@@ -35,7 +35,9 @@ const cost=c=>`<span class="${G.money<c?'bad':''}">${fmt(c)}</span>`;
 
 const money2=n=>`<b class="${n<0?'bad':'good'}">${n>0?'+':''}${fmt(n)}</b>`;
 // 目前目標：說明文字與點了要開的分頁。組團前顯示四維，35 只是建議值，沒到也能組團
-const goalNow=()=>{const m=D.missions[G.mission];if(!m)return null;if(m!=D.missions.find(x=>x.t=='成立第一個團體'))return m;const l=G.artists.filter(a=>!a.gid).map(E.quad),n=l.filter(q=>q>=35).length,q=Math.floor(Math.max(0,...l));return{...m,h:n?`已有 ${n} 人四維達 35，到「團體」分頁組團吧。`:l.length?`現在就能到「團體」分頁組團。四維練到 35 成績會更好，目前最高 ${q}。`:m.h}};
+// 巨蛋目標：列出最接近的團目前預估能賣幾成
+const domeTx=()=>{const v=D.venues.find(v=>v.id=='dome'),l=G.groups.filter(g=>g.debut).map(g=>[esc(g.n),Math.floor(Math.min(1,E.demand(g,v)/v.cap)*100)]).sort((a,b)=>b[1]-a[1])[0];return l&&(l[1]>=95?`${l[0]} 預估售票 ${l[1]}%，現在辦單場演唱會就有機會達成。`:`${l[0]} 預估售票 ${l[1]}%，單場賣到 95% 就達成。日本粉絲越多越好賣。`)};
+const goalNow=()=>{const m=D.missions[G.mission];if(!m)return null;if(m.id=='dome')return{...m,h:domeTx()||m.h};if(m!=D.missions.find(x=>x.t=='成立第一個團體'))return m;const l=G.artists.filter(a=>!a.gid).map(E.quad),n=l.filter(q=>q>=35).length,q=Math.floor(Math.max(0,...l));return{...m,h:n?`已有 ${n} 人四維達 35，到「團體」分頁組團吧。`:l.length?`現在就能到「團體」分頁組團。四維練到 35 成績會更好，目前最高 ${q}。`:m.h}};
 const awBar=()=>E.awOpen()&&E.awGroups().length?`<div class="it row nw"><div class="g"><h3>年末頒獎季報名中</h3><span class="dim">已報名 ${G.awE.length} 場，12 月底揭曉</span></div>${btn('awsel','','選擇典禮','sm pri')}</div>`:'';
 const mon=d=>`${E.date(d).m} 月`;
 const ord=()=>{const l=(G.bl||[]).filter(x=>E.grp(x[0]));return[...l,...G.groups.filter(g=>g.debut&&!l.some(x=>x[0]==g.id)).map(g=>[g.id,Math.round(E.bigSt(g)),null,1])]};

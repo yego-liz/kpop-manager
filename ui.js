@@ -22,7 +22,9 @@ const lname=k=>D.stats[k]||(k=='la'?'外語':'體能'),lang=ms=>`外語平均 ${
 const stat=(n,v,c)=>`<div>${n}${bar(v,c)}<b>${Math.floor(v)}</b></div>`;
 const stats=a=>`<div class="st">${Object.entries(D.stats).map(([k,n])=>stat(n,a[k])).join('')}${stat('體能',a.fit,'t')}${stat('外語',a.la,'t')}</div>`;
 const quad=(a,lab=1)=>{const v=E.quad(a),r=v>=45?'即戰力':v>=35?'可出道':'';return`<span class="tag ${v>=45?'y':v>=35?'t':''}" title="聲樂、舞蹈、饒舌、視覺的平均">四維 <b>${Math.floor(v)}</b>${lab&&!a.gid&&r?' '+r:''}</span>`};
-let tgSex='f';
+let tgSex='f',teamR='scout'; // teamR：「團隊」分頁目前看的職責
+// 有星探待命，或經紀人還沒分配團體，職責按鈕上亮一個點
+const idleR=r=>G.staff.some(s=>s.role==r&&!s.study&&(r=='scout'?!s.task:r=='mgr'&&!E.grp(s.gid)));
 const src=a=>a.real?`<span class="tag">${esc(a.src)}</span> `:'';
 const pot=a=>{const g=a.pot>1.45?'S':a.pot>1.2?'A':a.pot>.95?'B':a.pot>.75?'C':'D';return`<span class="tag ${'SA'.includes(g)?'y':''}">潛力 ${g}</span>`};
 const ds=d=>{const x=E.date(d);return`${x.m}月第${x.w}週（${DW[x.d]}）`};
@@ -94,7 +96,8 @@ jobs(){
 team(){
  const o=D.offices[G.office];
  return`<div class="row"><h2 class="g" style="margin:0">工作團隊（${G.staff.length} / ${o.staff}）</h2>${btn('recruit','','招募員工','pri',G.staff.length>=o.staff)}</div>
- ${Object.keys(D.roles).map(r=>{const l=G.staff.filter(s=>s.role==r);return`<h2>${D.roles[r].n}</h2><p class="dim">${D.roles[r].d}${r=='care'&&l.length?`目前活動體力消耗 -${Math.round((1-E.careK())*100)}%。`:''}</p>${r=='scout'&&l.length?fullTx():''}${l.map(s=>{let t='';
+ <div class="rol">${Object.keys(D.roles).map(r=>{const n=G.staff.filter(s=>s.role==r).length;return btn('teamr',r,`${D.roles[r].n.replace('A&R ','')} <b>${n}</b>${idleR(r)?'<i></i>':''}`,'sm '+(teamR==r?'on':n?'':'no'))}).join('')}</div>
+ ${[teamR].map(r=>{const l=G.staff.filter(s=>s.role==r);return`<p class="dim" style="margin:8px 0 0">${D.roles[r].d}${r=='care'&&l.length?`目前活動體力消耗 -${Math.round((1-E.careK())*100)}%。`:''}</p>${r=='scout'&&l.length?fullTx():''}${l.map(s=>{let t='';
   if(s.study)t=`<span class="tag y">進修中，剩 ${s.study} 天</span>`;else if(r=='scout')t=s.task?`<span class="tag t">${s.task.who?'':'在'}${esc(E.taskN(s.task))}，剩 ${s.task.left} 天</span>${s.task.g?` <span class="tag">${s.task.g=='f'?'女生':'男生'}</span>`:''}`:'<span class="tag">待命中</span>';
   else if(r=='mgr'){const g=E.grp(s.gid);t=`<span class="tag ${g?'t':''}">${g?esc(g.n):'未分配團體'}</span> <span class="tag">${D.mgrFocus[s.focus].n}</span>`}
   return`<div class="it"><div class="row nw">${face(s.look)}<div class="g"><h3>${esc(s.n)}</h3><div class="row nw" style="font-size:15px">能力${bar(s.sk,'t')}<b>${Math.floor(s.sk)}</b></div>${t}</div></div><div class="row" style="margin-top:8px">${r=='scout'?btn('scout',s.id,'派任務','sm pri',s.task||s.study)+btn('tgt',s.id,'指定招募','sm',s.task||s.study):''}${r=='scout'&&s.task&&!s.task.who?btn('reptog',s.id,`自動重複：${s.task.rep?'開':'關'}`,'sm '+(s.task.rep?'on':'')):''}${r=='mgr'?btn('mgr',s.id,'指派工作','sm pri'):''}${btn('study',s.id,`進修 ${fmt(E.studyCost(s))}`,'sm',s.study||s.task||s.sk>=99||G.money<E.studyCost(s))}${btn('fire',s.id,'解聘','sm')}<span class="dim">月薪 ${fmt(E.wage(s))}</span></div></div>`}).join('')||'<p class="tag">尚未聘用</p>'}`}).join('')}`},
@@ -224,7 +227,7 @@ const err=t=>{if(t){toast(t);beep(160,.15)}return!t};
 const keep=()=>{const a=$('gn'),b=$('tt');if(a)modal.n=a.value.trim();if(b)modal.o.title=b.value.trim()};
 const setO=(k)=>v=>{keep();v=+v;if(k=='mkt'){const m=modal.o.mkt;m.includes(v)?m.splice(m.indexOf(v),1):m.push(v)}else modal.o[k]=v};
 const A={
- goal(v){const f=$('goal').dataset.f;tab=v;if(f)sub[f]=1;$('pn').scrollTop=0;Scene.done()},
+ goal(v){const f=$('goal').dataset.f;tab=v;if(v=='team')teamR='scout';if(f)sub[f]=1;$('pn').scrollTop=0;Scene.done()},
  tab(v){tab=v==tab&&v!='home'?'':v;$('pn').scrollTop=0;Scene.done()},zoom(v){+v?Scene.zoom(+v>0?1.15:1/1.15):Scene.center()},help(){open({k:'help',q:''});return 1},faq(v){if(modal?.k!='help'){open({k:'help',q:v});return 1}modal.q=modal.q==v?'':v},hallt(){sub.hall=!sub.hall},ledt(){sub.led=!sub.led},fold(v){sub[v]=!sub[v]},fav(){open({k:'fav',id:G.groups.find(g=>g.debut)?.id});return 1},favg(v){modal.id=+v},favok(v){if(!err(E.favor(v,modal.id)))return;toast(`${D.favors[v].n}：安排好了`,'y');tune([523,659,784])},retut(){G.tut=0;close();return 1},tut(){G.tut++;tutTick();draw()},skip(){G.tut=-1;draw()},tip(){if(tipOn)G.tips[tipOn.id]=1;tipOn=null},
  lesson(v){const x=E.lesson(modal.id,v);if(x.v){toast(`${D.lessons[v]}成功，${lname(v)} +${x.v}`,'y');tune([523,659,784])}else err(x)},fac(v){open({k:'fac',o:G.rooms[+v.slice(1)]});return 1},
  plok(){const h=Scene.ghost,e=h.obj?E.moveTo(h.obj,h.x,h.y,h.r):E.build(h.t,h.x,h.y,h.r);if(err(e)){tune([392,523]);Scene.done();next();return 1}},plno(){Scene.done()},spin(){Scene.spin()},shift(){const o=modal.o;close();Scene.place(o.t,o);draw();return 1},speed(v){speed=+v},close,
@@ -246,13 +249,13 @@ const A={
   if(v){const l=[];for(let i=0;i<9;i++)for(let j=0;j<9;j++)if(i!=L.genre||j!=L.concept)l.push([i,j,(G.known[i+'-'+j]?D.aff[i][j]:1.2)+(G.trend.g==i)*.5+(G.trend.c==j)*.5+Math.random()*.3]);[o.genre,o.concept]=l.sort((a,b)=>b[2]-a[2])[0]}$('tt')&&($('tt').value='')},
  ai(v){open({k:'ai',id:+v});return 1},aimode(v){const g=E.grp(modal.id);g.ai={on:0,...g.ai,mode:v}},aion(){const g=E.grp(modal.id);if(err(E.setAi(g,!g.ai?.on)))tune([523,659])},
  awsel(){open({k:'awsel'});return 1},aw(v){const[a,g]=v.split(':');err(E.awToggle(a,+g))},awauto(){const n=E.awReco();toast(n?'已改成推薦的典禮':'目前沒有推薦的典禮');if(n)tune([523,659])},
- tgt(v){open({k:'tgt',id:+v,g:''});return 1},tgts(v){tgSex=v},sin(v){modal.sin=Math.max(0,sinL()+ +v)},grest(v){const g=E.grp(+v);if(err(E.restGrp(+v))){toast(`${g.n} 全團休養，體力 +30、壓力 -20`,'y');tune([523,659,784])}},tgtg(v){modal.g=v;$('md').scrollTop=0},tgtok(v){if(err(E.sendTarget(modal.id,v,sinL()))){tune([523,659]);close();return 1}},
+ teamr(v){teamR=v},tgt(v){open({k:'tgt',id:+v,g:''});return 1},tgts(v){tgSex=v},sin(v){modal.sin=Math.max(0,sinL()+ +v)},grest(v){const g=E.grp(+v);if(err(E.restGrp(+v))){toast(`${g.n} 全團休養，體力 +30、壓力 -20`,'y');tune([523,659,784])}},tgtg(v){modal.g=v;$('md').scrollTop=0},tgtok(v){if(err(E.sendTarget(modal.id,v,sinL()))){tune([523,659]);close();return 1}},
  mega(v){err(E.megaUp(v))&&tune([392,523,659])},buy(v){const r=G.rivals.find(x=>x.n==v);open({k:'confirm',t:`收購${v}？`,x:`花費 ${fmt(E.buyCost(r))}。對方會從排行榜消失，成為你的旗下廠牌，每月上繳約 ${fmt(r.v*.004)}。`,act:'buyok',v,y:'確定收購'});return 1},buyok(v){if(err(E.buyout(v)))tune([523,659,784,1047]);close();return 1},
  tour(v){open({k:'tourplan',id:+v,n:2,l:[]});return 1},tn(v){modal.n=+v},tadd(v){modal.l.push(v)},tdel(v){modal.l.splice(+v,1)},tup(v){const l=modal.l,i=+v;[l[i-1],l[i]]=[l[i],l[i-1]]},tgo(){if(err(E.startTour(modal.id,modal.l,modal.n))){tune([523,659,784]);close();return 1}},
  show(v){open({k:'concert',id:+v,n:1});return 1},shn(v){modal.n=+v},shok(v){if(err(E.startShow(modal.id,v,modal.n))){tune([523,659]);close();return 1}},
  gset(v){open({k:'gset',id:+v});return 1},cut(v){E.grp(modal.id).cut=+v},lead(v){E.grp(modal.id).lead=+v},disband(){if(modal.sure){E.disband(modal.id);close();return 1}modal.sure=1},
  auto(){G.auto=!G.auto},acc(v){err(E.accept(+v))&&beep(700)},rej(v){E.reject(+v)},
- recruit(){open({k:'recruit',r:['ar','train','mkt','style','pd','mgr','pr','care','scout'].find(r=>!G.staff.some(s=>s.role==r))||'mgr'});return 1},role(v){modal.r=v},chan(v){err(E.recruit(modal.r,+v))},hire(v){E.hire(+v);tune([523,784]);close();return 1},nohire(){G.hire=null},
+ recruit(){open({k:'recruit',r:['ar','train','mkt','style','pd','mgr','pr','care','scout'].find(r=>!G.staff.some(s=>s.role==r))||'mgr'});return 1},role(v){modal.r=v},chan(v){err(E.recruit(modal.r,+v))},hire(v){E.hire(+v);teamR=G.staff.at(-1).role;tune([523,784]);close();return 1},nohire(){G.hire=null},
  scout(v){open({k:'scout',id:+v,rep:false});return 1},rep(){modal.rep=!modal.rep},reptog(v){const t=E.stf(+v)?.task,on=!t?.rep;if(err(E.repSet(+v,on)))toast(on?'回來後會自動再去同一個地點':'這趟回來後就不再自動派遣')},sex(v){modal.sex=v},go(v){if(err(E.sendScout(modal.id,v,modal.rep,modal.sex??E.stf(modal.id).sex??''))){beep(700);close();return 1}},
  mgr(v){open({k:'mgr',id:+v});return 1},mgrg(v){E.stf(modal.id).gid=+v},focus(v){E.stf(modal.id).focus=v},mact(v){err(E.mgrAct(modal.id,v))&&tune([523,659])},
  study(v){err(E.study(+v))},fire(v){const s=E.stf(+v);open({k:'confirm',t:`解聘${s.n}？`,x:`需要支付兩個月薪水作為資遣費（${fmt(E.wage(s)*2)}）。`,act:'fireok',v,y:'確定解聘'});return 1},fireok(v){E.fire(+v);close();return 1},
@@ -295,7 +298,7 @@ $('sf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(
 document.addEventListener('visibilitychange',()=>document.hidden&&save());
 
 // ---- 場景與教學 ----
-Scene.onTap=(k,v)=>{beep(880,.04,.025);if(k=='obj')open({k:'fac',o:v});else if(v[0]=='a')open({k:'artist',id:+v.slice(1)});else{const st=E.stf(+v.slice(1));if(!st)return;if(st.role=='mgr')open({k:'mgr',id:st.id});else if(st.role=='scout'&&!st.task&&!st.study)open({k:'scout',id:st.id,rep:false});else{tab='team';draw()}}};
+Scene.onTap=(k,v)=>{beep(880,.04,.025);if(k=='obj')open({k:'fac',o:v});else if(v[0]=='a')open({k:'artist',id:+v.slice(1)});else{const st=E.stf(+v.slice(1));if(!st)return;if(st.role=='mgr')open({k:'mgr',id:st.id});else if(st.role=='scout'&&!st.task&&!st.study)open({k:'scout',id:st.id,rep:false});else{tab='team';teamR=st.role;draw()}}};
 const view=()=>{const w=innerWidth,b=G?E.size():8;Scene.setZoom(w<700?(b<11?2:1):(b<13?3:2));Scene.center()};
 function box(soft,t,b,target){$('ring').classList.toggle('soft',!!soft);const e=$('tu');e.classList.add('on');set(e,`${`<img class="f" alt="" src="${Art.face(SEC,'#ffefb8')}">`}<div class="g"><b>秘書 荷娜</b><p>${esc(t)}</p><div class="row">${b}</div></div>`);
  const h=e.offsetHeight,mw=$('mw'),pad=modal?h+20+'px':'';if(mw.style.paddingBottom!=pad)mw.style.paddingBottom=pad;

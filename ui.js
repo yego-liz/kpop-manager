@@ -32,6 +32,8 @@ const nm=t=>(D.rooms[t]||D.deco[t]).n;
 const cost=c=>`<span class="${G.money<c?'bad':''}">${fmt(c)}</span>`;
 
 const money2=n=>`<b class="${n<0?'bad':'good'}">${n>0?'+':''}${fmt(n)}</b>`;
+// 目前目標：說明文字與點了要開的分頁。組團前顯示四維，35 只是建議值，沒到也能組團
+const goalNow=()=>{const m=D.missions[G.mission];if(!m)return null;if(m!=D.missions.find(x=>x.t=='成立第一個團體'))return m;const l=G.artists.filter(a=>!a.gid).map(E.quad),n=l.filter(q=>q>=35).length,q=Math.floor(Math.max(0,...l));return{...m,h:n?`已有 ${n} 人四維達 35，到「團體」分頁組團吧。`:l.length?`現在就能到「團體」分頁組團。四維練到 35 成績會更好，目前最高 ${q}。`:m.h}};
 const awBar=()=>E.awOpen()&&E.awGroups().length?`<div class="it row nw"><div class="g"><h3>年末頒獎季報名中</h3><span class="dim">已報名 ${G.awE.length} 場，12 月底揭曉</span></div>${btn('awsel','','選擇典禮','sm pri')}</div>`:'';
 const mon=d=>`${E.date(d).m} 月`;
 const ord=()=>{const l=(G.bl||[]).filter(x=>E.grp(x[0]));return[...l,...G.groups.filter(g=>g.debut&&!l.some(x=>x[0]==g.id)).map(g=>[g.id,Math.round(E.bigSt(g)),null,1])]};
@@ -50,7 +52,7 @@ const board=()=>{const l=G.groups.filter(g=>g.debut);if(!l.length)return'';const
 const TABS={home:'總覽',art:'藝人',grp:'團體',jobs:'通告',team:'團隊',room:'設施',biz:'經營'};
 const P={
 home(){
- const m=D.missions[G.mission],inc=G.hist.slice(-1)[0];
+ const m=goalNow(),inc=G.hist.slice(-1)[0];
  const today=G.groups.map(g=>{const st=g.proj?`製作「${esc(g.proj.title)}」：${D.phases[g.proj.ph]}`:g.promo?`「${esc(g.promo.title)}」打歌中，剩 ${Math.ceil(g.promo.left/7)} 週`:g.show?`${g.show.tour?`世界巡演第 ${g.show.tour.i+1}/${g.show.tour.l.length} 站`:'籌備演唱會'}，${ds(g.show.d0)}開唱`:g.debut?'空檔期':'等待出道';return`<div class="it row nw">${face(E.mem(g)[0].look,'s',Art.GC[g.color]+'66')}<div class="g"><h3>${esc(g.n)}</h3><span class="dim">${st}</span></div>${g.ai?.on?'<span class="tag t">代管中</span>':!g.proj&&!g.show?btn('song',g.id,'做新歌','sm'):''}</div>`}).join('');
  return`<h2>下一個目標</h2>${m?`<h3>${m.t}</h3><p class="dim">${m.h}${m.r?`　獎金 ${fmt(m.r)}`:''}</p>`:'<p>所有目標都達成了，盡情經營你的帝國吧！</p>'}
  <div class="kp"><div><span>公司市值</span><b class="big">${fmt(E.value())}</b></div><div><span>公司名聲</span><b class="big">${Math.round(G.rep)}<small class="dim"> / 100</small></b></div></div>
@@ -205,7 +207,7 @@ function draw(top){
  if(G){const d=E.date();$('nm').textContent=G.name;$('dt').textContent=`第${d.y}年${d.m}月${d.w}週（${DW[d.d]}）`;$('mo').textContent=fmt(G.money);$('mo').className=G.money<0?'bad':'';$('fa').textContent=num(E.fans());$('sp').textContent=G.sp;$('rk').textContent=`第${E.rank()}名`;
  set($('spd'),`<button class="sm" data-a="save" data-v="" aria-label="立即存檔" title="立即存檔">存</button><button class="sm" data-a="back" data-v="" aria-label="讀取手動存檔" title="讀取手動存檔">讀</button>`+[[0,'暫停','❚❚'],[1,'一倍速','▶'],[2,'兩倍速','▶▶'],[5,'五倍速','▶▶▶']].map(([v,n,s])=>`<button class="sm ${spd==v?'on':''}" data-a="speed" data-v="${v}" aria-label="${n}" aria-pressed="${spd==v}">${v?v+'x':'停'}</button>`).join('')+`<button class="sm" data-a="help" data-v="" aria-label="常見疑問">？</button>`);
  const hud=$('hud');document.documentElement.style.setProperty('--hb',hud.offsetTop+hud.offsetHeight+6+'px'); // 資訊列換行時，下面的目標和側欄跟著往下
- const m=D.missions[G.mission];const cr=G.crisis;$('goal').dataset.a=cr?'crisis':'tab';const co=E.crisisOk();$('goal').classList.toggle('warn',!!cr);$('goal').classList.toggle('hold',co);set($('goal'),co?`倒閉危機：再撐 ${E.crisisHold()} 天<small>已達標，資金別變負數</small>`:cr?`倒閉危機：剩 ${E.crisisLeft()} 天達標<small>${E.crisisNeed()?`還要還 ${fmt(E.crisisNeed())}`:'資金要回到正數'}，點這裡處理</small>`:m?`目標：${m.t}<small>${m.h}</small>`:'目標全數達成');
+ const m=goalNow();const cr=G.crisis;$('goal').dataset.a=cr?'crisis':'goal';$('goal').dataset.v=m?.v||'home';$('goal').dataset.f=m?.f||'';const co=E.crisisOk();$('goal').classList.toggle('warn',!!cr);$('goal').classList.toggle('hold',co);set($('goal'),co?`倒閉危機：再撐 ${E.crisisHold()} 天<small>已達標，資金別變負數</small>`:cr?`倒閉危機：剩 ${E.crisisLeft()} 天達標<small>${E.crisisNeed()?`還要還 ${fmt(E.crisisNeed())}`:'資金要回到正數'}，點這裡處理</small>`:m?`目標：${m.t} ›<small>${m.h}</small>`:'目標全數達成');
  set($('nav'),Object.entries(TABS).map(([k,n])=>`<button data-a="tab" data-v="${k}" class="${tab==k?'on':''}" ${tab==k?'aria-current="page"':''}>${Art.icon(k)}${n}${k=='jobs'&&G.offers.length?`<i>${G.offers.length}</i>`:''}</button>`).join(''));
  $('side').classList.toggle('on',!!tab&&!Scene.ghost);$('goal').hidden=!!Scene.ghost;$('pt').textContent=TABS[tab]||'';if(tab)set($('pn'),P[tab]());const h=Scene.ghost;$('pb').classList.toggle('on',!!h);if(h)set($('pb'),`<b>${h.obj?'移動':'建造'}${nm(h.t)}</b><p class="dim">點地圖選位置，拖曳設施可微調。綠色才放得下。</p><div class="row">${btn('plok','','放這裡','pri')}${D.deco[h.t]?'':btn('spin','','旋轉')}${btn('plno','','取消')}</div>`)}
  drawModal(top)}
@@ -221,6 +223,7 @@ const err=t=>{if(t){toast(t);beep(160,.15)}return!t};
 const keep=()=>{const a=$('gn'),b=$('tt');if(a)modal.n=a.value.trim();if(b)modal.o.title=b.value.trim()};
 const setO=(k)=>v=>{keep();v=+v;if(k=='mkt'){const m=modal.o.mkt;m.includes(v)?m.splice(m.indexOf(v),1):m.push(v)}else modal.o[k]=v};
 const A={
+ goal(v){const f=$('goal').dataset.f;tab=v;if(f)sub[f]=1;$('pn').scrollTop=0;Scene.done()},
  tab(v){tab=v==tab&&v!='home'?'':v;$('pn').scrollTop=0;Scene.done()},zoom(v){+v?Scene.zoom(+v>0?1.15:1/1.15):Scene.center()},help(){open({k:'help',q:''});return 1},faq(v){if(modal?.k!='help'){open({k:'help',q:v});return 1}modal.q=modal.q==v?'':v},hallt(){sub.hall=!sub.hall},ledt(){sub.led=!sub.led},fold(v){sub[v]=!sub[v]},fav(){open({k:'fav',id:G.groups.find(g=>g.debut)?.id});return 1},favg(v){modal.id=+v},favok(v){if(!err(E.favor(v,modal.id)))return;toast(`${D.favors[v].n}：安排好了`,'y');tune([523,659,784])},retut(){G.tut=0;close();return 1},tut(){G.tut++;tutTick();draw()},skip(){G.tut=-1;draw()},tip(){if(tipOn)G.tips[tipOn.id]=1;tipOn=null},
  lesson(v){const x=E.lesson(modal.id,v);if(x.v){toast(`${D.lessons[v]}成功，${lname(v)} +${x.v}`,'y');tune([523,659,784])}else err(x)},fac(v){open({k:'fac',o:G.rooms[+v.slice(1)]});return 1},
  plok(){const h=Scene.ghost,e=h.obj?E.moveTo(h.obj,h.x,h.y,h.r):E.build(h.t,h.x,h.y,h.r);if(err(e)){tune([392,523]);Scene.done();next();return 1}},plno(){Scene.done()},spin(){Scene.spin()},shift(){const o=modal.o;close();Scene.place(o.t,o);draw();return 1},speed(v){speed=+v},close,

@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i),KEY='kpop-tycoon-v2-r8k3zq',OLD='kpop-tycoon-v1',BAK=KEY+'-bak',HAND=KEY+'-hand',{num,fmt}=E;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DW=['一','二','三','四','五','六','日'];
-let G=null,tab='',speed=1,modal=null,frame=0,last=0,acc=0,hold=false,pan=0,snd=true,sub={},daeOn=null,daeT=0,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let G=null,tab='',speed=1,modal=null,frame=0,last=0,acc=0,hold=false,scr=0,pan=0,snd=true,sub={},daeOn=null,daeT=0,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tipOn=null,oldCam=0;
 const DEMO=[4,0,3,8,2].map((h,i)=>({h,s:i%2,c:i,hs:[1,2,0,1,3][i],g:'f'}));
 
@@ -62,7 +62,10 @@ const grpCard=g=>{const pos=E.positions(g),F=E.gf(g),mg=G.staff.filter(s=>s.role
  ${g.aw.length?`<p class="dim">獎項：${g.aw.slice(-5).join('、')}</p>`:''}`};
 const gSel=()=>E.grp(sub.g??(G.groups.length==1?G.groups[0].id:0))||null,dot=g=>`<span style="width:12px;height:12px;flex:none;background:${Art.GC[g.color]};border:2px solid var(--ink)"></span>`;
 // 收益一覽：每團一列，近一年淨收益長條與代管開關；點開往下展開詳情，一次一團，只有一團時預設打開
-const board=()=>{const l=G.groups.slice().sort((a,b)=>!!b.debut-!!a.debut||yr(b)-yr(a));if(!l.length)return'';const mx=Math.max(1,...l.map(g=>Math.abs(yr(g)))),c=gSel();return`<h2>收益一覽</h2><p class="dim">扣除製作費、分成與代管獎金後的淨收益。點團名看詳情，再點空白處收起。</p>${l.map(g=>`<div class="gr ${g==c?'op':''}"><button class="gh" data-a="gopen" data-v="${g.id}" aria-expanded="${g==c}">${dot(g)}<span class="g"><b>${esc(g.n)}</b><small>${esc(gst(g))}</small></span>${g.debut?`<span class="r">近一年 ${money2(yr(g))}<small>本月 ${money2(g.mi||0)}</small></span>`:''}<span class="ar">${g==c?'－':'＋'}</span></button>${g.debut?`<div class="row nw gb">${bar(Math.abs(yr(g))/mx*100,yr(g)<0?'r':'t')}${btn('ai',g.id,g.ai?.on?'代管中':'交給經紀人','sm '+(g.ai?.on?'on':''))}</div>`:''}${g==c?`<div class="gd"><div class="row" style="margin-bottom:6px"><span class="tag">${E.gtype(g)}</span>${ordTag(g)}</div>${grpCard(g)}</div>`:''}</div>`).join('')}<div class="led"><b>合計（近一年）</b>${money2(l.reduce((a,g)=>a+yr(g),0))}</div>`};
+// 停留在分頁時固定順序，避免收益每天變動讓團體一直換位置；重新打開分頁或團體增減時才重排
+let gOrd=null;
+const gList=()=>{const l=G.groups;if(!gOrd||gOrd.length!=l.length||l.some(g=>!gOrd.includes(g.id)))gOrd=l.slice().sort((a,b)=>!!b.debut-!!a.debut||yr(b)-yr(a)).map(g=>g.id);return gOrd.map(E.grp)};
+const board=()=>{const l=gList();if(!l.length)return'';const mx=Math.max(1,...l.map(g=>Math.abs(yr(g)))),c=gSel();return`<h2>收益一覽</h2><p class="dim">扣除製作費、分成與代管獎金後的淨收益。點團名看詳情，再點空白處收起。</p>${l.map(g=>`<div class="gr ${g==c?'op':''}"><button class="gh" data-a="gopen" data-v="${g.id}" aria-expanded="${g==c}">${dot(g)}<span class="g"><b>${esc(g.n)}</b><small>${esc(gst(g))}</small></span>${g.debut?`<span class="r">近一年 ${money2(yr(g))}<small>本月 ${money2(g.mi||0)}</small></span>`:''}<span class="ar">${g==c?'－':'＋'}</span></button>${g.debut?`<div class="row nw gb">${bar(Math.abs(yr(g))/mx*100,yr(g)<0?'r':'t')}${btn('ai',g.id,g.ai?.on?'代管中':'交給經紀人','sm '+(g.ai?.on?'on':''))}</div>`:''}${g==c?`<div class="gd"><div class="row" style="margin-bottom:6px"><span class="tag">${E.gtype(g)}</span>${ordTag(g)}</div>${grpCard(g)}</div>`:''}</div>`).join('')}<div class="led"><b>合計（近一年）</b>${money2(l.reduce((a,g)=>a+yr(g),0))}</div>`};
 
 // 舊存檔的「大賞」「得獎」和新的年度獎項都算大獎
 const isBigAw=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x);
@@ -222,14 +225,16 @@ function draw(top){
  const hud=$('hud');document.documentElement.style.setProperty('--hb',hud.offsetTop+hud.offsetHeight+6+'px'); // 資訊列換行時，下面的目標和側欄跟著往下
  const m=goalNow();const cr=G.crisis;$('goal').dataset.a=cr?'crisis':'goal';$('goal').dataset.v=m?.v||'home';$('goal').dataset.f=m?.f||'';const co=E.crisisOk();$('goal').classList.toggle('warn',!!cr);$('goal').classList.toggle('hold',co);set($('goal'),co?`倒閉危機：再撐 ${E.crisisHold()} 天<small>已達標，資金別變負數</small>`:cr?`倒閉危機：剩 ${E.crisisLeft()} 天達標<small>${E.crisisNeed()?`還要還 ${fmt(E.crisisNeed())}`:'資金要回到正數'}，點這裡處理</small>`:m?`目標：${m.t} ›<small>${m.h}</small>`:'目標全數達成');
  set($('nav'),Object.entries(TABS).map(([k,n])=>`<button data-a="tab" data-v="${k}" class="${tab==k?'on':''}" ${tab==k?'aria-current="page"':''}>${Art.icon(k)}${n}${k=='jobs'&&G.offers.length?`<i>${G.offers.length}</i>`:''}</button>`).join(''));
- $('side').classList.toggle('on',!!tab&&!Scene.ghost);$('goal').hidden=!!Scene.ghost;$('pt').textContent=TABS[tab]||'';if(tab)set($('pn'),P[tab]());const h=Scene.ghost;$('pb').classList.toggle('on',!!h);if(h)set($('pb'),`<b>${h.obj?'移動':'建造'}${nm(h.t)}</b><p class="dim">點地圖選位置，拖曳設施可微調。綠色才放得下。</p><div class="row">${btn('plok','','放這裡','pri')}${D.deco[h.t]?'':btn('spin','','旋轉')}${btn('plno','','取消')}</div>`)}
+ $('side').classList.toggle('on',!!tab&&!Scene.ghost);$('goal').hidden=!!Scene.ghost;$('pt').textContent=TABS[tab]||'';if(tab!='grp')gOrd=null;if(tab)tab=='grp'?steady($('pn'),()=>set($('pn'),P.grp())):set($('pn'),P[tab]());const h=Scene.ghost;$('pb').classList.toggle('on',!!h);if(h)set($('pb'),`<b>${h.obj?'移動':'建造'}${nm(h.t)}</b><p class="dim">點地圖選位置，拖曳設施可微調。綠色才放得下。</p><div class="row">${btn('plok','','放這裡','pri')}${D.deco[h.t]?'':btn('spin','','旋轉')}${btn('plno','','取消')}</div>`)}
  drawModal(top)}
 function patch(o,n){
  const a=[...o.childNodes],b=[...n.childNodes];b.forEach((y,i)=>{const x=a[i];if(!x)return o.append(y);if(x.nodeType!=y.nodeType||x.nodeName!=y.nodeName)return x.replaceWith(y);if(x.nodeType!=1){if(x.nodeValue!=y.nodeValue)x.nodeValue=y.nodeValue;return}
   for(const t of[...x.attributes])if(!y.hasAttribute(t.name))x.removeAttribute(t.name);for(const t of y.attributes)if(x.getAttribute(t.name)!=t.value)x.setAttribute(t.name,t.value);if(x.nodeName=='INPUT')x.value=y.getAttribute('value')||'';patch(x,y)});
  for(let i=b.length;i<a.length;i++)a[i].remove()}
 const render=(e,h)=>{const t=document.createElement('template');t.innerHTML=h;patch(e,t.content);e._h=h};
-function set(e,h){if(e._h==h)return;const f=e.contains(document.activeElement)?{...document.activeElement.dataset}:null,y=e.scrollTop;render(e,h);e.scrollTop=y;if(f?.a)[...e.querySelectorAll('button')].find(b=>b.dataset.a==f.a&&b.dataset.v==f.v)?.focus({preventScroll:true})}
+// 重畫時記住畫面上第一個按鈕的位置，畫完移回原處，上方內容變高變矮也不會跳
+function steady(P,f){const top=P.getBoundingClientRect().top,k=b=>b.dataset.a+':'+b.dataset.v,all=()=>[...P.querySelectorAll('[data-a]')],b=P.scrollTop>0&&all().find(b=>b.getBoundingClientRect().top>=top),key=b&&k(b),y=b&&b.getBoundingClientRect().top;f();if(!b)return;const n=all().find(b=>k(b)==key),d=n?Math.round(n.getBoundingClientRect().top-y):0;if(d)P.scrollTop+=d}
+function set(e,h){if(e._h==h)return;const f=e.contains(document.activeElement)?{...document.activeElement.dataset}:null,y=e.scrollTop;render(e,h);if(e.scrollTop!=y)e.scrollTop=y;if(f?.a)[...e.querySelectorAll('button')].find(b=>b.dataset.a==f.a&&b.dataset.v==f.v)?.focus({preventScroll:true})}
 
 // ---- 動作 ----
 const sinL=()=>modal?.sin||0,fullTx=()=>E.full()?`<p class="bad">藝人名額已滿（${G.artists.length} / ${D.offices[G.office].tr}），現在簽不下新人。可以先搬到更大的據點，或和藝人解約。</p>`:'';
@@ -259,7 +264,7 @@ const A={
   if(v){const l=[];for(let i=0;i<9;i++)for(let j=0;j<9;j++)if(i!=L.genre||j!=L.concept)l.push([i,j,(G.known[i+'-'+j]?D.aff[i][j]:1.2)+(G.trend.g==i)*.5+(G.trend.c==j)*.5+Math.random()*.3]);[o.genre,o.concept]=l.sort((a,b)=>b[2]-a[2])[0]}$('tt')&&($('tt').value='')},
  ai(v){open({k:'ai',id:+v});return 1},aimode(v){const g=E.grp(modal.id);g.ai={on:0,...g.ai,mode:v}},aion(){const g=E.grp(modal.id);if(err(E.setAi(g,!g.ai?.on)))tune([523,659])},
  awsel(){open({k:'awsel'});return 1},aw(v){const[a,g]=v.split(':');err(E.awToggle(a,+g))},awop(v){modal.o=modal.o==v?'':v},awauto(){const n=E.awReco();toast(n?'已改成推薦的典禮':'目前沒有推薦的典禮');if(n)tune([523,659])},
- gopen(v){sub.g=gSel()?.id==+v?0:+v;if(sub.g)setTimeout(()=>{const e=document.querySelector('.gr.op'),P=$('pn');if(e)P.scrollTop+=e.getBoundingClientRect().top-P.getBoundingClientRect().top-8})},teamr(v){teamR=v},tgt(v){open({k:'tgt',id:+v,g:''});return 1},tgts(v){tgSex=v},sin(v){modal.sin=Math.max(0,sinL()+ +v)},grest(v){const g=E.grp(+v);if(err(E.restGrp(+v))){toast(`${g.n} 全團休養，體力 +30、壓力 -20`,'y');tune([523,659,784])}},tgtg(v){modal.g=v;$('md').scrollTop=0},tgtok(v){if(err(E.sendTarget(modal.id,v,sinL()))){tune([523,659]);close();return 1}},
+ gopen(v){sub.g=gSel()?.id==+v?0:+v;draw();const e=sub.g&&document.querySelector('.gr.op'),P=$('pn');if(e)P.scrollTop+=e.getBoundingClientRect().top-P.getBoundingClientRect().top-8;return 1},teamr(v){teamR=v},tgt(v){open({k:'tgt',id:+v,g:''});return 1},tgts(v){tgSex=v},sin(v){modal.sin=Math.max(0,sinL()+ +v)},grest(v){const g=E.grp(+v);if(err(E.restGrp(+v))){toast(`${g.n} 全團休養，體力 +30、壓力 -20`,'y');tune([523,659,784])}},tgtg(v){modal.g=v;$('md').scrollTop=0},tgtok(v){if(err(E.sendTarget(modal.id,v,sinL()))){tune([523,659]);close();return 1}},
  mega(v){err(E.megaUp(v))&&tune([392,523,659])},buy(v){const r=G.rivals.find(x=>x.n==v);open({k:'confirm',t:`收購${v}？`,x:`花費 ${fmt(E.buyCost(r))}。對方會從排行榜消失，成為你的旗下廠牌，每月上繳約 ${fmt(r.v*.004)}。`,act:'buyok',v,y:'確定收購'});return 1},buyok(v){if(err(E.buyout(v)))tune([523,659,784,1047]);close();return 1},
  tour(v){open({k:'tourplan',id:+v,n:2,l:[]});return 1},tn(v){modal.n=+v},tadd(v){modal.l.push(v)},tdel(v){modal.l.splice(+v,1)},tup(v){const l=modal.l,i=+v;[l[i-1],l[i]]=[l[i],l[i-1]]},tgo(){if(err(E.startTour(modal.id,modal.l,modal.n))){tune([523,659,784]);close();return 1}},
  show(v){open({k:'concert',id:+v,n:1});return 1},shn(v){modal.n=+v},shok(v){if(err(E.startShow(modal.id,v,modal.n))){tune([523,659]);close();return 1}},
@@ -285,6 +290,8 @@ const A={
 for(const k of['type','genre','concept','prod','mv','mkt'])A['o-'+k]=setO(k);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!AC)try{AC=new(self.AudioContext||self.webkitAudioContext)()}catch(e){}beep(880,.04,.025);if(!A[b.dataset.a](b.dataset.v))draw()});
 // 團體詳情打開時，點分頁裡的空白處就收起，並捲回那一團（掛在側欄上，iOS 的 Safari 才收得到）
+// 手指放開後還在滑動時先不重畫，避免 iPhone 的慣性捲動被打斷
+$('pn').addEventListener('scroll',()=>scr=performance.now(),{passive:true});
 $('side').addEventListener('click',e=>{if(tab!='grp'||modal||e.target.closest('button,[data-a],input,a'))return;const g=document.querySelector('.gr.op')&&gSel();if(!g)return;sub.g=0;draw();const r=document.querySelector(`.gh[data-v="${g.id}"]`),P=$('pn');if(r)P.scrollTop+=r.getBoundingClientRect().top-P.getBoundingClientRect().top-60});
 document.addEventListener('pointerdown',()=>hold=true,true);for(const x of['pointerup','pointercancel'])document.addEventListener(x,()=>setTimeout(()=>hold=false,60),true);
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea')){if(e.key=='Enter'&&e.target.id=='cn')A.start();return}if(e.key=='Escape'&&modal&&G&&G.queue[0]!=modal)close();if(e.key==' '&&!modal&&e.target==document.body){speed=speed?0:1;draw();e.preventDefault()}if('123'.includes(e.key)&&!modal){speed=[1,2,5][e.key-1];draw()}});
@@ -335,7 +342,7 @@ function tutTick(){
 const waits=()=>G.tut>=0&&G.tut<TUT.length?!TUT[G.tut].run:!!tipOn;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(100,now-last);if(dt<30)return;last=now;frame++;
- if(G&&!modal&&speed&&!document.hidden&&!Scene.ghost&&!waits()){acc+=dt*speed;if(acc>1100&&!hold){acc=0;E.tick();if(G.day%7==0)save();if(G.queue.length)next();else draw()}}
+ if(G&&!modal&&speed&&!document.hidden&&!Scene.ghost&&!waits()){acc+=dt*speed;if(acc>1100&&!hold&&now-scr>200){acc=0;E.tick();if(G.day%7==0)save();if(G.queue.length)next();else draw()}}
  Scene.draw(G&&(!speed||picking()));if(frame%4==0&&!hold)tutTick();
  const dc=$('dae');if(dc&&modal){if(daeOn!=modal){daeOn=modal;daeT=0}const g=E.grp(modal.gid),x=modal.list[0],m=g?E.mem(g):[],L=m.find(a=>a.id==g.lead)||m[0];if(!reduced&&++daeT==Art.LIFT+12)tune([523,659,784,1047,784,1047,1319]);Art.daesang(dc.getContext('2d'),280,198,{ms:m.filter(a=>a!=L).map(a=>a.look),lead:L?L.look:DEMO[0],col:Art.GC[g?g.color:0],k:x.a=='gram'?'gram':x.star,tri:x.crown?D.awards.find(a=>a.id==x.a).cat.map(c=>c.n):null,t:x.c+' '+(x.crown?x.t:x.ts?.length?x.ts[0]:x.t)},reduced?120:daeT)}
  for(const id of['stgA','stgB']){const s=$(id);if(s&&modal){const a=E.aceOf(modal.d),g=E.grp(modal.gid);Art.stage(s.getContext('2d'),s.width,s.height,id=='stgA'?a.look:E.mem(g).slice(0,5).map(x=>x.look),Art.GC[id=='stgA'?a.col:g.color],reduced?20:frame)}}

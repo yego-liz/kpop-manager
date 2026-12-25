@@ -59,7 +59,7 @@ const PL=k=>G.pol[k]?D.pols[k]:null;
 const signFee=a=>Math.round((100+pscore(a)**1.6*1.2*a.pot)*(1+(PL('elite')?.c||0))/10)*10;
 
 function create(name){
- G={v:2,uid:0,name:name||'星途娛樂',day:0,money:60000,rep:50,office:0,rooms:[{t:'office',lv:1,x:0,y:0},{t:'dance',lv:1,x:4,y:0}],deco:[{t:'plant',x:0,y:7}],sp:0,cmb:[],seen:{},evl:[],tips:{},tut:0,staff:[],artists:[],cands:[],groups:[],offers:[],log:[],queue:[],
+ G={v:2,uid:0,name:name||'星途娛樂',a0:0,day:0,money:60000,rep:50,office:0,rooms:[{t:'office',lv:1,x:0,y:0},{t:'dance',lv:1,x:4,y:0}],deco:[{t:'plant',x:0,y:7}],sp:0,cmb:[],seen:{},evl:[],tips:{},tut:0,staff:[],artists:[],cands:[],groups:[],offers:[],log:[],queue:[],
   rel:{tv:10,brand:5,fest:15,sea:0,digi:10},st:{},rivals:D.rivals.map(([n,v])=>({n,v})),hist:[],led:{},lastLed:{},inc:0,exp:0,releases:[],known:{},
   trend:{g:0,c:0},sched:'VDVDAXX',mission:0,mv:1,loan:0,bail:0,ended:false,pol:{},auto:true,flags:{jobs:0,wins:0,shows:0,awards:0,disband:0},mega:{},subs:[],trophy:{},awE:[]};
  newTrend();scan(true);
@@ -179,7 +179,7 @@ function weekOffers(){
   const f=gf(g),n=1+(R()<s.sk/60?1:0)+(R()<s.sk/120?1:0);
   for(let i=0;i<n;i++){
    const cat=s.focus!='all'&&R()<.8?s.focus:pick(Object.keys(D.rel));
-   G.rel[cat]=cl(G.rel[cat]+.5+s.sk*.008,0,100);if(cat=='brand'&&G.rl&&R()<AC.brand[G.rl]*(G.rel.brand>=80?.5:1)){log(`${g.n} 的一支代言被 ${pick(AC.list)[1]} 搶走了。`);continue}
+   G.rel[cat]=cl(G.rel[cat]+.5+s.sk*.008,0,100);if(cat=='brand'&&G.rl&&R()<AC.brand[G.rl]*(G.rel.brand>=80?.5:1)){log(`${g.n} 的一支代言被 ${pick(aces()).n} 搶走了。`);continue}
    const c=D.jobs.filter(j=>j.cat==cat&&f>=j.min);if(!c.length)continue;
    if(R()>.45+G.rel[cat]/130+G.rep/400)continue;
    const j=R()<.65?c.sort((a,b)=>b.min-a.min)[ri(0,Math.min(2,c.length-1))]:pick(c);
@@ -397,23 +397,30 @@ const AC=D.aces,debuted=()=>G.groups.filter(g=>g.debut),
  aceSt=g=>(g.lq||50)*.55+Math.log10(gf(g)+1)*11,
  bigSt=g=>{const q=g.qs||[g.lq||50];return sum(q)/q.length*.55+Math.log10(gf(g)+1)*11+(isBig(g)?AC.hold:0)},
  isBig=g=>!!G.rl&&(G.bg||[]).includes(g.id),
- aceOf=d=>{const[c,n,col,h]=AC.list[Math.floor(d/28)%AC.list.length];return{c,n,col,look:h.map((x,i)=>({h:[0,3,8,4,2][x],s:i%2,c:(x+col)%8,hs:x,g:col==6?'m':'f'}))}},
+ // 第 i 家公司在第 d 天的王牌團：gen 第幾代，st 0 新人、1 巔峰、2 下滑。G.a0 是世代開始計算的月份
+ aceBy=(i,d)=>{const[c,ns,c0,h]=AC.list[i],t=Math.max(0,Math.floor(d/28)-(G.a0||0))+AC.start[i],gen=Math.floor(t/AC.life),m=t%AC.life,col=(c0+gen*3)%8,n=ns[gen%ns.length],g=(i+gen)%3==2?'m':'f';return{c,n,pn:gen?ns[(gen-1)%ns.length]:'',col,gen,st:m<AC.rook?0:m<AC.peak?1:2,look:h.map((_,k)=>h[(k+gen)%h.length]).map((x,k)=>({h:[0,3,8,4,2][x],s:k%2,c:(x+col)%8,hs:x,g}))}},
+ aceOf=d=>aceBy(Math.floor(d/28)%AC.list.length,d),aces=()=>AC.list.map((_,i)=>aceBy(i,G.day)),
  aceAt=d=>{const i=Math.floor(d/28)-Math.floor(G.day/28);return i>=0&&(G.rp||[])[i]?aceOf(d):null},
  aceWant=()=>G.ended?3+Math.min(2,Math.floor((G.day-(G.endD||G.day))/672)):G.office<3?0:rank()<=3?2:rank()<=10?1:0;
-function aceNow(){if(!G.rp?.[0])return 0;if(!G.rb){const l=debuted();if(l.length){const m=Math.max(...l.map(aceSt));G.rb=G.rl?m-AC.need[G.rl]:Math.max(AC.floor,m+AC.over)}}return G.rb||0}
+function aceNow(){if(!G.rp?.[0])return 0;if(!G.rb){const l=debuted();if(l.length){const m=Math.max(...l.map(aceSt));G.rb=G.rl?m-AC.need[G.rl]:Math.max(AC.floor,m+AC.over);G.rb=Math.max(88.1,G.rb+AC.st[aceOf(G.day).st]-Math.min(AC.loseN,G.lose||0)*AC.lose)}}return G.rb||0}
 // 小團的逆襲運氣：前期都有，之後只給粉絲不到最強團四分之一的團
 const aceSlip=g=>!isBig(g)&&(!G.rl||gf(g)*AC.weak<Math.max(...debuted().map(gf)))&&R()<AC.slip;
 function clash(g,P,s,need,f){const win=s>need,big=isBig(g),a=aceOf(G.day);let nf=0,w=null;
+ // 連敗保護：同一張作品只算一次輸，贏一次就重算
+ G.lose=win?0:P.cl?G.lose||0:(G.lose||0)+1;
  if(win&&!P.cw){P.cw=1;w=big?AC.winB:AC.winS;nf=f*w[0]+w[1];if(!big)nf=Math.min(nf,AC.capS);addSp(w[2],g);G.rep=cl(G.rep+w[3],0,100)}
  else if(!win&&(!big||s>88)){const c=big?AC.loseB:AC.loseS;nf=f*c[0]+c[1]}
- if(nf)addFans(g,nf);if(P.cl)return;P.cl=1;log(`${g.n}「${P.title}」撞上 ${a.n}，${win?big?'成功守住一位':'逆襲拿下一位':'一位被搶走'}。`,win?'good':'');
- if(!g.ai?.on)push({k:'clash',win,big,me:Math.round(s),it:win?Math.min(Math.round(s)-1,Math.round(need)):Math.max(Math.round(s)+1,Math.round(need)),nf:Math.round(nf+(win?(f*.015+100)*(P.fr??1):0)),sp:w?.[2]||0,gid:g.id,t:P.title,d:G.day})}
+ if(nf)addFans(g,nf);if(P.cl)return;P.cl=1;const vs=(G.vs=G.vs||{})[a.n]=G.vs[a.n]||[0,0];vs[win?0:1]++;log(`${g.n}「${P.title}」撞上 ${a.n}，${win?big?'成功守住一位':'逆襲拿下一位':'一位被搶走'}。`,win?'good':'');
+ if(!g.ai?.on)push({k:'clash',win,big,me:Math.round(s),it:win?Math.min(Math.round(s)-1,Math.round(need)):Math.max(Math.round(s)+1,Math.round(need)),nf:Math.round(nf+(win?(f*.015+100)*(P.fr??1):0)),sp:w?.[2]||0,gid:g.id,t:P.title,d:G.day,ls:G.lose})}
 // 打歌期每週排名日有幾週撞到王牌團
 function clashOf(o,wait=0){const T=D.types[o.type],d0=G.day+wait+Math.ceil(T.days/5)*5,l=[];for(let d=d0+1;d<=d0+T.promo*7;d++)if(d%7==6)l.push([d,aceAt(d)]);return{d0,d1:d0+T.promo*7,n:l.length,hit:l.filter(x=>x[1])}}
 function clashFree(o){for(let w=1;w<=84;w++)if(!clashOf(o,w).hit.length)return w;return 0}
 function aceStep(){if(G.ended&&!G.endD)G.endD=G.day;if(aceWant()>(G.rl||0)&&G.day-(G.rd??-999)>=168){G.rl=(G.rl||0)+1;G.rd=G.day}
  if(G.day%28==0){const P=G.rp=G.rp||[0,0,0,0,0];P.shift();P.push(R()<(G.rl?AC.busy[G.rl]:AC.early[Math.min(2,G.office)])?1:0);G.rb=0;
-  if(P[4]){const d=G.day+112,A=aceOf(d);log(`${A.c}預告：${A.n} 將在 ${date(d).m} 月回歸。`,'info');if(G.groups.some(g=>!g.ai?.on))push({k:'aceann',d})}}
+  // 換代：新團接棒前四個月，舊團宣布解散
+  const d=G.day+112,A=aceOf(d),O=aceOf(d-84),own=G.groups.some(g=>!g.ai?.on),av=G.av=G.av||[];
+  if(O.n!=A.n){G.av=av.filter(n=>n!=A.n);log(`${O.c}宣布，王牌團 ${O.n} 將解散。`,'info');if(own&&(av.includes(O.n)||G.vs?.[O.n]))push({k:'aceend',d,last:P[1]?1:0,vs:G.vs?.[O.n]||null});if(G.vs)delete G.vs[O.n]}
+  if(P[4]){const nw=A.gen>0&&!A.st&&!G.av.includes(A.n);if(!G.av.includes(A.n))G.av.push(A.n);log(`${A.c}預告：${nw?'新王牌團 ':''}${A.n} 將在 ${date(d).m} 月${nw?'出道':'回歸'}。`,'info');if(own)push({k:'aceann',d,nw})}}
  if(G.day%336==252)G.ra=G.rl?D.awards.map(a=>a.id).sort(()=>R()-.5).slice(0,G.rl>2?5:3):[]}
 function bigStep(){const l=debuted().sort((a,b)=>bigSt(b)-bigSt(a)),n=!G.rl||!l.length?0:l.length<4?1:l.length<6?2:3,old=G.bg||[],c=old.filter(id=>l.some(g=>g.id==id)),first=!!G.rl&&!G.bg;
  if(first||!G.bl||G.day-G.bgd>=AC.every){const pr=(G.bl||[]).map(x=>x[0]),nw=l.slice(0,n).map(g=>g.id);
@@ -572,7 +579,7 @@ function rename(g){const hit={};for(const a of[...g.artists,...g.cands]){const n
  const swap=t=>Object.entries(hit).reduce((t,[o,n])=>o.length>1?t.split(o).join(n):t,t),deep=v=>typeof v=='string'?hit[v]||swap(v):Array.isArray(v)?v.map(deep):v&&typeof v=='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,deep(x)])):v;
  if(Object.keys(hit).length){g.log.forEach(l=>l.t=swap(l.t));g.queue=deep(g.queue)}}
 // 舊存檔轉換
-function migrate(g){G=g;rename(g);
+function migrate(g){G=g;rename(g);if(g.a0==null)g.a0=Math.floor(g.day/28);
  // 戀愛禁令改成形象管理守則
  // 目標清單 2026-12-24 重排，停在舊清單哪一項就換到新的位置；已經領過獎金、但在新清單排到後面的記在 mdone，輪到時跳過
  if(!g.mv){g.mv=1;const m=g.mission,T={9:[8,['mapo']],10:[8,['mapo','win']],15:[16,[]],16:[16,['dome']],17:[17,['dome']]}[m];if(T)[g.mission,g.mdone]=T;else if(m>=18)g.mission=m+1}
@@ -596,6 +603,6 @@ function repay(n){n=Math.max(0,Math.min(n,G.loan,G.money));G.loan-=n;G.money-=n}
 // ---- 格式 ----
 const num=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 億':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:1)+' 萬':Math.round(n).toLocaleString('en-US')};
 const fmt=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 兆':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:a>=1e5?1:2)+' 億':Math.round(n).toLocaleString('en-US')+' 萬'};
-return{newName,isBig,bigSt,bigNext:()=>(G.bgd||0)+AC.every,aceAw,aceAwN,aceOf,aceAt,clashOf,clashFree,aceStep,bigStep,polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,sinNeed,full,repSet,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awReco,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,offerDay,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,optOff,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
+return{newName,aceBy,aces,isBig,bigSt,bigNext:()=>(G.bgd||0)+AC.every,aceAw,aceAwN,aceOf,aceAt,clashOf,clashFree,aceStep,bigStep,polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,sinNeed,full,repSet,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awReco,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,offerDay,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,optOff,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
 })();
 if(typeof module!='undefined')module.exports=E;

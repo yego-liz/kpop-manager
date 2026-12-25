@@ -218,7 +218,15 @@ fn:['瑞潾','荷潭','恩率','多澄','雅凜','時奈','素藍','藝澔','璘
 mn:['道澈','俊燁','時旿','泰潾','河準','民燦','建佑','承澔','智洙','律','海燦','銀讚','在潤','東旭','瑞俊','賢彬','旼澤','度允','善宇','志浩'],
 for:{jp:{f:['紗月','日向','美緒','千夏','凜香'],m:['颯太','陸斗','蒼真','悠真','海翔']},th:{f:['娜妮','普洛伊','芬芬'],m:['塔恩','納瓦','皮姆']},tw:{f:['予安','子晴','以柔'],m:['宥廷','柏睿','子豪']},us:{f:['艾娃','克蘿伊','瑪雅'],m:['伊森','凱爾','諾亞']},au:{f:['茉莉','露比'],m:['利奧','芬恩']}},
 staffn:{m:['成勳','炳浩','相昱','東建','載錫','鎮宇','宗賢','秉憲'],f:['美蘭','恩珠','知秀','慧珍','英愛','貞恩','寶拉','娜英']},
-gname:['NOVA9','LUMEE','AstroKid','VELVY','ORBIT:A','MIRAE','PRISM8','HALO.X','DAYBRK','ECLIPS','SORA','RUSH4','BLOOMIX','KAIROS7'],
+gname:['NOVA9','LUMEE','AstroKid','VELVY','ORBIT:A','PRISM8','DAYBRK','ECLIPTA','SORA','RUSH4','BLOOMIX','KAIROS7','AURELLE','CINDERA','Dewdrop7','ELLIORA','FLORENCY','GLOSSIA','HONEYVOLT','IRISEA',
+ 'JELLYRUSH','LILAQUE','MARIBELLE','MELLOWAY','NACREA','OPALINE','PETALIX','ROSELUX','SUGARVOLT','TWILITY','VIOLUNE','WISHLET','CHERRYNOVA','MOONPOP','LEMONADA','Candela.9','Peachwave','Milkyrush','Ribbona','Starlace',
+ 'Velvetine','Bonbonique','Fairlight','Sparkelle','Dollywave','Glimmera','Lovelace7','Plumeria5','BLAZEON','CIPHER9','DRAKON.V','EMBERZ','FALKON','GRAVITON','HYPERION5','IRONVEIL','JOLTZ','KRONOS.7','LYKOS','MAVRIX',
+ 'NITRO:K','OBLIVEON','PYRON','QUAKEZ','RAVENOX','STRIKER6','TITANEX','VORTEX9','WARDEN.X','ZEPHYROS','AFTERGLOW6','BACKSTAGE7','CITYPULSE','DEJAVOX','ECHOLIA','FREQWAVE','GOLDENRUN','HIGHNOTE5','INKWAVE','JUKEBOX9',
+ 'LASTTRAIN','MIDNITE.K','NEONTIDE','OFFBEATZ','ROOFTOP5','SIDE:B','TURNTABLE4','UPBEATZ','VINYLOVE','AIRBORNE6','BEYONDERS','COMETAIL','DRIFTERZ','EVERMOOR','FARAWAY7','GALAXIDE','HORIZON:K','LUNARIS','METEORIA','NEBULOVE',
+ 'OCEANIX','QUASARE','SATURNIA5','SKYLOOM','TELLURIA','UNIVERZ','VOYAGERZ','ALLEYCAT5','BRICKZ','CLUB.9','DOPAMINE7','EXTRAVIBE','FLEXION','GRIDZ','HOTWIRE4','KICKDRUM','LOUDER.X','MADCAP6','NOISEBOX','OVERTONE',
+ 'RIOTIC','SNAPBACKZ','TRICKSTAR','UNMUTE5','WILDCARD8','YOLKIDS','ZIGZAGG','ANEMOIA','BLUEHOUR6','CLOUDNINE.K','DAYDREAMER5','EVERSUMMER','FIRSTSNOW','GREENROOM','HUSHTONE','INBLOOM','LULLABYE7','MAYBLOOM','NIGHTBUS','ONEROSE',
+ 'PAPERMOON','RAINCHECK','SEAGLASS','TENDERLY','VERANDA6','WINDCHIME','YOURSIDE','春日來信','夏夜頻率','月光航線','十二點零一分','雲朵電台','星期八','汽水月亮','深藍劇場','銀河便利店','晴天備份','霓虹少年','末班列車','半糖宇宙',
+ '紙飛機隊','藍色時差','滿月計畫','第七節課','白日煙火','玻璃海岸','逆光同學'],
 // v 點目標列時開的分頁，f 順便展開的區塊
 missions:[
  {t:'派星探出門找人',v:'team',h:'到「團隊」分頁，點星探的「派任務」。',r:500,ok:G=>G.staff.some(s=>s.role=='scout'&&s.task)||G.artists.length>2},

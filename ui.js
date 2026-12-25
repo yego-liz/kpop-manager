@@ -253,7 +253,7 @@ const A={
  sched(v){const t=v[0]=='a'?E.art(+v.slice(1)):v[0]=='g'?E.grp(+v.slice(1)):null;open({k:'sched',v,b:'D',t:t?t.n+' ':'練習生班',s:t?(v[0]=='a'?E.schedOf(t):t.sched):G.sched});return 1},
  brush(v){modal.b=v},day(v){const s=[...modal.s];s[v]=modal.b;modal.s=s.join('')},preset(v){modal.s=D.presets[v]},
  schedok(){const{v,s}=modal;if(v=='class')G.sched=s;else if(v[0]=='g')E.grp(+v.slice(1)).sched=s;else E.art(+v.slice(1)).sched=s;G.flags.sched=1;close();return 1},schedoff(){E.art(+modal.v.slice(1)).sched=null;close();return 1},
- form(){open({k:'form',n:D.gname[Math.random()*D.gname.length|0],m:[],color:G.groups.length%8,surv:0});return 1},gname(){modal.n=D.gname[Math.random()*D.gname.length|0]},
+ form(){open({k:'form',n:E.newName(),m:[],color:G.groups.length%8,surv:0});return 1},gname(){modal.n=E.newName()},
  pickm(v){keep();v=+v;const m=modal.m;m.includes(v)?m.splice(m.indexOf(v),1):m.length<E.MAXM&&m.push(v)},col(v){keep();modal.color=+v},surv(v){keep();modal.surv=+v},
  mkgrp(){keep();if(err(E.mkGroup(modal))){tune([523,659,784,1047]);tab='grp';sub.g=G.groups.at(-1).id;close();return 1}},
  song(v){open({k:'song',id:+v,o:{type:1,genre:0,concept:0,prod:0,mv:1,mkt:[0],title:''}});return 1},

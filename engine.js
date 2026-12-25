@@ -202,10 +202,12 @@ function finishJob(g,o,a){
  log(`${a?a.n:g.n}完成「${o.n}」${k>70?'，現場反應熱烈':k<30?'，表現有些生澀':''}。`)}
 
 // ---- 團體 ----
+// 隨機團名：避開現有團、名人堂，以及最近出現過的 60 個
+function newName(){const ban=new Set([...G.groups.map(g=>g.n),...(G.hof||[]).map(h=>h.n)]),l=D.gname.filter(n=>!ban.has(n)),f=l.filter(n=>!(G.gnr||[]).includes(n)),n=pick(f.length?f:l.length?l:D.gname);G.gnr=[...(G.gnr||[]),n].slice(-60);return n}
 function mkGroup(o){
  const ms=o.m.map(art);if(!ms.length||ms.length>MAXM)return`請選 1 到 ${MAXM} 人`;if(G.groups.length>=maxGrp())return'團體數已達上限，請升級據點';
  if(o.surv){if(G.rel.tv<30)return'電視台關係需要 30';if(!pay(30000,'生存節目'))return'資金不足'}
- const g={id:uid(),n:o.n||pick(D.gname),m:o.m.slice(),color:o.color||0,lead:ms.slice().sort((a,b)=>b.age-a.age)[0].id,sched:o.sched||'VDRDAXX',fans:{kr:0,jp:0,sea:0,we:0},jobs:[],debut:0,made:G.day,proj:null,promo:null,show:null,cool:{},cut:.2,debt:sum(ms.map(a=>(G.day-a.join)/28*60))|0,total:0,yq:[],ysale:0,n_rel:0,last:G.day,wins:0,aw:[],end:0};
+ const g={id:uid(),n:o.n||newName(),m:o.m.slice(),color:o.color||0,lead:ms.slice().sort((a,b)=>b.age-a.age)[0].id,sched:o.sched||'VDRDAXX',fans:{kr:0,jp:0,sea:0,we:0},jobs:[],debut:0,made:G.day,proj:null,promo:null,show:null,cool:{},cut:.2,debt:sum(ms.map(a=>(G.day-a.join)/28*60))|0,total:0,yq:[],ysale:0,n_rel:0,last:G.day,wins:0,aw:[],end:0};
  ms.forEach(a=>{a.gid=g.id;a.sched=null});G.groups.push(g);
  if(o.surv){invest(g,30000);addFans(g,12000+G.rel.tv*200);g.hype=1.4;log(`生存選秀節目「${g.n} 誕生記」播出，話題不斷！`,'good')}
  const m=G.staff.find(s=>s.role=='mgr'&&!s.gid);if(m)m.gid=g.id;
@@ -594,6 +596,6 @@ function repay(n){n=Math.max(0,Math.min(n,G.loan,G.money));G.loan-=n;G.money-=n}
 // ---- 格式 ----
 const num=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 億':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:1)+' 萬':Math.round(n).toLocaleString('en-US')};
 const fmt=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 兆':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:a>=1e5?1:2)+' 億':Math.round(n).toLocaleString('en-US')+' 萬'};
-return{isBig,bigSt,bigNext:()=>(G.bgd||0)+AC.every,aceAw,aceAwN,aceOf,aceAt,clashOf,clashFree,aceStep,bigStep,polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,sinNeed,full,repSet,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awReco,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,offerDay,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,optOff,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
+return{newName,isBig,bigSt,bigNext:()=>(G.bgd||0)+AC.every,aceAw,aceAwN,aceOf,aceAt,clashOf,clashFree,aceStep,bigStep,polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,sinNeed,full,repSet,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awReco,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,offerDay,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,optOff,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
 })();
 if(typeof module!='undefined')module.exports=E;

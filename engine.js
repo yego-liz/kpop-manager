@@ -232,7 +232,7 @@ const hofOf=g=>({n:g.n,color:g.color,debut:g.debut,end:0,peak:Math.max(g.peak||0
 function disband(id){const g=grp(id);if(!g)return;if(g.debut){const h=hofOf(g);if(!h.m.length)h.m=g.hm||[];h.end=G.day;(G.hof=G.hof||[]).unshift(h);if(G.hof.length>60){let i=60;while(i>0&&G.hof[i].bye)i--;G.hof.splice(i,1)}}G.staff.forEach(s=>s.gid==id&&(s.gid=0));const ms=mem(g);ms.forEach(a=>{a.gid=0;a.jobs=[];a.sched=null;a.join=G.day;a.str=Math.max(a.str,Math.min(85,a.str+DIS_STR))});G.groups=G.groups.filter(x=>x!=g);G.offers=G.offers.filter(o=>o.gid!=id);G.flags.disband++;log(`${g.n} 解散了${ms.length?`，${ms.length} 位成員回到練習生班`:''}。`,'bad')}
 
 // 告別演唱會：出道滿 7 年可辦（跟第一次合約到期同一天）。收入是近一年平均月收入的 2 倍，三成粉絲支持下一個出道的新團，團體進傳奇紀念館，藝人離開公司
-const BYE={y:7,k:2,fan:.3,cap:3e7,sp:50},BIGA=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x),exOf=h=>h.aw.some(BIGA)?'cup':h.wins>=10?'mic':'stick',museum=()=>(G.hof||[]).filter(h=>h.bye),exN=k=>Math.min(5,museum().filter(h=>h.ex==k).length);
+const BYE_OPT='籌備告別演唱會',BYE={y:7,k:2,fan:.3,cap:3e7,sp:50},BIGA=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x),exOf=h=>h.aw.some(BIGA)?'cup':h.wins>=10?'mic':'stick',museum=()=>(G.hof||[]).filter(h=>h.bye),exN=k=>Math.min(5,museum().filter(h=>h.ex==k).length);
 function byeOff(g){if(!g?.debut)return'還沒出道';const w=g.debut+BYE.y*336-G.day;return w>0?`出道滿 ${BYE.y} 年才能舉辦，還要 ${Math.ceil(w/28)} 個月`:g.proj||g.show?'先完成目前的企劃或演出':G.crisis?'倒閉危機中不能舉辦':awN(g.id)?'已經報名年末典禮，等頒獎結束再辦':!mem(g).length?'沒有成員':''}
 function byePlan(g){const m=g.mh||[],inc=Math.round(Math.max(0,m.length?sum(m)/m.length:0)*BYE.k),f=gf(g),k=Math.min(BYE.fan,BYE.cap/Math.max(1,f)),leg={};let n=0;for(const r of RG)n+=leg[r]=Math.round(g.fans[r]*k);return{inc,leg,n,sp:BYE.sp}}
 function farewell(id){const g=grp(id),no=byeOff(g);if(no)return no;const p=byePlan(g),ms=mem(g),h=hofOf(g);h.end=G.day;h.bye=1;h.ex=exOf(h);const w=h.aw.filter(BIGA).length;
@@ -383,7 +383,7 @@ function randomEv(){
  const[k,c]=h,v=EVENTS[k];G.evl.push(k);if(G.evl.length>14)G.evl.shift();const e={k:'choice',ev:k,ctx:c,t:v.t,x:evTxt(v.x,c),opts:v.o.map(o=>evTxt(o.l,c)),aid:c.aid,gid:c.gid,staff:c.sid};c.gid&&grp(c.gid).ai?.on?evAuto(e):push(e)}
 // 每個選項的影響：[{p:成功率文字, s:效果}]
 function hints(e){
- if(e.ev=='renew'){const g=grp(e.ctx.gid);if(!g)return[];const lo=a=>Math.round((.45+g.cut*.6-(a?.2:0))*100);return[[...(G.money<renewCost(g)?[{s:`資金不足，目前只有 ${fmt(G.money)}`,bad:1}]:[]),{s:`資金 -${fmt(renewCost(g))}，每位團員約 97% 會留下（壓力超過 60 的約 77%）`}],[{s:`不花錢，每位團員約 ${lo()}% 會留下（壓力超過 60 的約 ${lo(1)}%）`}],[{s:`團體解散，團員留在公司當練習生，壓力 +${DIS_STR}`}]]}
+ if(e.ev=='renew'){const g=grp(e.ctx.gid);if(!g)return[];const lo=a=>Math.round((.45+g.cut*.6-(a?.2:0))*100);return[[...(G.money<renewCost(g)?[{s:`資金不足，目前只有 ${fmt(G.money)}`,bad:1}]:[]),{s:`資金 -${fmt(renewCost(g))}，每位團員約 97% 會留下（壓力超過 60 的約 77%）`}],[{s:`不花錢，每位團員約 ${lo()}% 會留下（壓力超過 60 的約 ${lo(1)}%）`}],[{s:`團體解散，團員留在公司當練習生，壓力 +${DIS_STR}`}],[byeOff(g)?{s:byeOff(g),bad:1}:{s:'先看收入和留給新團的粉絲再決定'}]]}
  if(e.ev=='army')return[[{s:'停止活動 18 個月，名聲 +3'}],[{s:'明年再入伍，名聲 -3'}]];
  return EVENTS[e.ev].o.map(o=>{const P=o.p?Math.round(evP(o,e.ctx)*100):0,b=o.p&&evBy(o,e.ctx);return o.p?[...(b?[{s:`成功率看${b[0]}，目前 ${Math.floor(b[1])}`,by:1}]:[]),{p:`成功 ${P}%`,s:effText(o.e,e.ctx)},{p:`失敗 ${100-P}%`,s:effText(o.fe,e.ctx),bad:1}]:[{s:effText(o.e,e.ctx)}]})}
 function resolve(e,i){
@@ -392,9 +392,10 @@ function resolve(e,i){
  const o=EVENTS[e.ev].o[i],win=!o.p||R()<evP(o,c),ef=win?o.e:o.fe,tx=effText(ef,c);applyEff(ef,c);log(`${e.t}：${e.opts[i]}`);
  return evTxt(win?o.t:o.ft,c)+'\n\n'+tx}
 const renewCost=g=>Math.round(mem(g).length*(2000+gf(g)*.03));
-// 續約簽約金付不起時，不能選全力留人
-const optOff=(e,i)=>{const g=e.ev=='renew'&&i==0&&grp(e.ctx.gid);return!!g&&G.money<renewCost(g)};
+// 續約簽約金付不起時，不能選全力留人；有企劃、演出等情況時，不能選告別演唱會
+const optOff=(e,i)=>{const g=e.ev=='renew'&&(i==0||i==3)&&grp(e.ctx.gid);return!!g&&(i==3?!!byeOff(g):G.money<renewCost(g))};
 function renew(e,i){const g=grp(e.ctx.gid);if(!g)return'';if(i==2){const n=g.n;disband(g.id);return`${n} 舉辦告別見面會，正式解散。成員留在公司，回到練習生班，壓力 +${DIS_STR}。`}
+ if(i==3){if(!farewell(g.id))return`${g.n} 舉辦告別演唱會，進入傳奇紀念館。`;i=1}
  const c=renewCost(g);if(i==0&&G.money<c)i=1;if(i==0){money(-c,'簽約金');g.debt+=c}
  const p=i==0?.97:.45+g.cut*.6,go=mem(g).filter(a=>R()>p-(a.str>60?.2:0));go.forEach(a=>{g.m=g.m.filter(x=>x!=a.id);G.artists=G.artists.filter(x=>x!=a)});
  if(!g.m.length){disband(g.id);return'全員決定離開，團體走入歷史。'}
@@ -410,7 +411,7 @@ function tick(){
   if(g.proj)projDay(g);if(g.promo)promoDay(g);
   for(const j of g.jobs.slice())if(d>=j.d0+j.days-1){g.jobs=g.jobs.filter(x=>x!=j);j.show?endShow(g):finishJob(g,j)}
   for(const a of mem(g))for(const j of a.jobs.slice())if(d>=j.d0+j.days-1){a.jobs=a.jobs.filter(x=>x!=j);if(!a.off)finishJob(g,j,a)}
-  if(g.end&&d>=g.end){g.end=0;push({k:'choice',ev:'renew',ctx:{gid:g.id},gid:g.id,t:`${g.n} 合約到期`,x:`專屬合約即將屆滿，外界稱為「魔之七年」。要怎麼談？想讓他們告別的話，續約後就能到「團體設定」籌備告別演唱會。`,opts:[`全力留人（簽約金 ${fmt(renewCost(g))}）`,'照現有條件談，尊重意願','和平解散']})}
+  if(g.end&&d>=g.end){g.end=0;push({k:'choice',ev:'renew',ctx:{gid:g.id},gid:g.id,t:`${g.n} 合約到期`,x:`專屬合約即將屆滿，外界稱為「魔之七年」。要怎麼談？`,opts:[`全力留人（簽約金 ${fmt(renewCost(g))}）`,'照現有條件談，尊重意願','和平解散',BYE_OPT]})}
  }
  for(const s of G.staff){if(s.cd>0)s.cd--;s.sk=Math.min(99,s.sk+.012*(1+roomLv('office')*.2));if(s.study&&--s.study==0){s.sk=Math.min(99,s.sk+ri(3,6));log(`${s.n}進修歸來，能力提升。`,'good')}if(s.task&&--s.task.left<=0)scoutBack(s)}
  if(d%7==0)week();if(d%28==0)month();if(d%336==0)year();crisisDay();
@@ -617,6 +618,7 @@ function migrate(g){G=g;rename(g);if(g.a0==null)g.a0=Math.floor(g.day/28);
  // 舊存檔的連霸紀錄屬於公司，依各團得獎紀錄換算成團體自己的
  if(g.streak){const Y=date(g.day).y-1;for(const x of g.groups){x.stk={};for(const A of D.awards){let n=0;for(let y=1;y<=Y;y++)n=(x.aw||[]).includes(`第 ${y} 年 ${A.s} ${A.id=='gram'?'得獎':'大賞'}`)?Math.min(3,n+1):Math.max(0,n-1);if(n)x.stk[A.id]=n}}delete g.streak}
  for(const s of[...g.staff,...(g.hire||[])]){const f=D.staffn.f.some(n=>s.n.endsWith(n)),m=D.staffn.m.some(n=>s.n.endsWith(n));if(f||m)s.look.g=f?'f':'m'}
+ for(const q of g.queue)if(q.ev=='renew'&&q.opts?.length==3)q.opts.push(BYE_OPT);
  g.queue=g.queue.filter(q=>q.k!='award'||!q.list.some(a=>a.n));if(g.v==1){g.v=2;const old=g.rooms.filter(Boolean);Object.assign(g,{rooms:[],deco:[],sp:30,cmb:[],seen:{},evl:[],tips:{},tut:-1});for(const o of old){const s=findSpot(o.t);if(s)g.rooms.push({t:o.t,lv:o.lv,...s});else g.money+=roomCost(o.t,0)}g.queue=g.queue.filter(q=>q.k!='choice'||q.ev=='renew'||q.ev=='army');scan(true)}
  for(const a of[...g.artists,...g.cands])if(a.real){const r=ROSTER.find(r=>r.n==a.n);if(r)a.look=lookOf(r)}recast();
  g.hof=g.hof||[];for(const x of g.groups){if(!x.peak)x.peak=RG.reduce((s,k)=>s+x.fans[k],0);if(!x.best){const l=g.releases.filter(r=>r.gid==x.id).sort((a,b)=>b.copies-a.copies)[0];if(l)x.best={t:l.t,copies:l.copies,q:l.q,day:l.day}}}

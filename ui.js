@@ -292,7 +292,7 @@ const A={
  lesson(v){const x=E.lesson(modal.id,v);if(x.v){toast(`${D.lessons[v]}成功，${lname(v)} +${x.v}`,'y');tune([523,659,784])}else err(x)},fac(v){open({k:'fac',o:G.rooms[+v.slice(1)]});return 1},
  plok(){const h=Scene.ghost,e=h.obj?E.moveTo(h.obj,h.x,h.y,h.r):E.build(h.t,h.x,h.y,h.r);if(err(e)){tune([392,523]);Scene.done();next();return 1}},plno(){Scene.done()},spin(){Scene.spin()},shift(){const o=modal.o;close();Scene.place(o.t,o);draw();return 1},speed(v){speed=+v},close,
  start(){const n=$('cn').value.trim();const b=modal.born&&D.crisis.born;G=E.create(n);if(b){G.money+=b.m;G.sp+=b.sp}Scene.reset();view();save();next();return 1},
- choose(v){const e=modal,r=E.resolve(e,+v)||'……';beep(600);if(G.pop||['renew','army'].includes(e.ev)){e.res=r;return}E.news({k:'info',f:'res',t:e.t,x:r,aid:e.aid,gid:e.gid,staff:e.staff});close();return 1},
+ choose(v){const e=modal;if(e.ev=='renew'&&v==3){open({k:'byep',id:e.ctx.gid});return 1}const r=E.resolve(e,+v)||'……';beep(600);if(G.pop||['renew','army'].includes(e.ev)){e.res=r;return}E.news({k:'info',f:'res',t:e.t,x:r,aid:e.aid,gid:e.gid,staff:e.staff});close();return 1},
  nopen(v){const e=G.news.find(n=>n.id==v);if(!e)return;e.rd=1;if(e.k=='clash'&&!grpOk(e)){toast('這個團體已經不在公司了');return}open({...e,fst:0});return 1},
  nlist(){tab='home';draw();$('nws')?.scrollIntoView({block:'start'});return 1},pops(v){G.pop=v?1:0},
  sign(v){err(E.sign(+v))&&tune([523,784])},nocand(){E.dropCands(modal.ids);close();return 1},

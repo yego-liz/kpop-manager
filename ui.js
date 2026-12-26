@@ -44,9 +44,11 @@ const ord=()=>{const l=(G.bl||[]).filter(x=>E.grp(x[0]));return[...l,...G.groups
 const ordTag=g=>{const i=ord().findIndex(x=>x[0]==g.id);return i<0?'':` <span class="tag ${E.isBig(g)?'y':''}">公司第 ${i+1}${E.isBig(g)?'・大團':G.rl?'・小團':''}</span>`};
 const ordRow=(x,i)=>{const g=E.grp(x[0]),b=E.isBig(g),m=x[2];return`<div class="ord ${b?'b':''}"><b>${i+1}</b>${face(E.mem(g)[0].look,'s',Art.GC[g.color]+'66')}<span class="n">${esc(g.n)}</span><span class="mv ${m>0?'good':m<0?'bad':'dim'}">${x[3]?'新團':m>0?'▲'+m:m<0?'▼'+-m:'－'}</span><b class="s">${x[1]}</b><span class="tag ${b?'y':''}">${b?'大團':'小團'}</span></div>`};
 const ordBar=()=>{const l=ord();if(!l.length)return'';const n=E.date(E.bigNext()),o=!!sub.ord;return`<div class="faq" style="margin-top:10px"><button data-a="fold" data-v="ord" aria-expanded="${o}"><span>公司內排名</span><span>${G.rl?`大團 ${(G.bg||[]).length} 團`:'目前都是小團'}　${o?'－':'＋'}</span></button>${o?`<div class="ans">${l.map(ordRow).join('')}<ul class="dim" style="margin-top:8px"><li>實力看最近三張作品的平均評分，加上粉絲數。</li>${G.rl?`<li>現任大團多 3 分。</li><li>每半年重排，下次在 ${n.m} 月。</li>`:'<li>搬進江南並進入全球前 10 後，最強的 1 到 3 團會成為大團。</li>'}</ul></div>`:''}</div>`};
+// 王牌團狀態：標籤文字、標籤樣式、好不好贏
+const AST=[['新人','t','比較好贏','good'],['巔峰','y','很難贏','bad'],['下滑','dn2','比較好贏','good']],aceTag=a=>`<span class="tag ${AST[a.st][1]}">${AST[a.st][0]}</span>`,aceHard=a=>`<b class="${AST[a.st][3]}">${AST[a.st][2]}</b>`,aceRow=(t,a)=>`<div class="acr"><span>${t}　${aceTag(a)}</span>${aceHard(a)}</div>`;
 const aceOn=()=>G.rp&&G.groups.length;
-const aceBar=()=>{if(!aceOn())return'';const b=Math.floor(G.day/28)*28;return`<h2>王牌團檔期</h2><div class="ace">${[0,1,2,3,4].map(i=>{const a=E.aceAt(b+i*28);return`<div class="${a?'hit':''}"><b>${i?mon(b+i*28):'本月'}</b>${a?face(a.look[0],'',Art.GC[a.col]+'66')+`<span>${a.n}</span>`:'<span class="dim">空檔</span>'}</div>`}).join('')}</div><p class="dim" style="margin:4px 0 0">打歌期撞上時，比較難拿一位。</p>`};
-const clashNote=o=>{if(!aceOn())return'';const c=E.clashOf(o),a=c.hit[0]?.[1],w=a&&E.clashFree(o),dd=d=>{const x=E.date(d);return`${x.m} 月第 ${x.w} 週`};return`<div class="clash ${a?'bad2':'ok2'}">${a?face(a.look[0],'',Art.GC[a.col]+'66'):''}<div class="g"><b>${a?`會撞上 ${a.n}`:'沒有撞到王牌團'}</b><br>預計 ${dd(c.d0)}發行，打歌到 ${dd(c.d1)}。${a?`${c.n} 週裡有 ${c.hit.length} 週重疊。${w?`晚 ${w} 天開始製作就能避開。`:'最近三個月都避不開。'}`:''}</div></div>`};
+const aceBar=()=>{if(!aceOn())return'';const b=Math.floor(G.day/28)*28;return`<h2>王牌團檔期</h2><div class="ace">${[0,1,2,3,4].map(i=>{const a=E.aceAt(b+i*28);return`<div class="${a?'hit':''}"><b>${i?mon(b+i*28):'本月'}</b>${a?face(a.look[0],'',Art.GC[a.col]+'66')+`<span>${a.n}</span>${aceTag(a)}`:'<span class="dim">空檔</span>'}</div>`}).join('')}</div><p class="dim" style="margin:4px 0 0">打歌期撞上時，比較難拿一位。</p>`};
+const clashNote=o=>{if(!aceOn())return'';const c=E.clashOf(o),a=c.hit[0]?.[1],w=a&&E.clashFree(o),dd=d=>{const x=E.date(d);return`${x.m} 月第 ${x.w} 週`};return`<div class="clash ${a?'bad2':'ok2'}">${a?face(a.look[0],'',Art.GC[a.col]+'66'):''}<div class="g"><b>${a?`會撞上 ${a.n}`:'沒有撞到王牌團'}</b>${a?` ${aceTag(a)} ${aceHard(a)}`:''}<br>預計 ${dd(c.d0)}發行，打歌到 ${dd(c.d1)}。${a?`${c.n} 週裡有 ${c.hit.length} 週重疊。${w?`晚 ${w} 天開始製作就能避開。`:'最近三個月都避不開。'}`:''}</div></div>`};
 const yr=g=>(g.mh||[]).reduce((a,b)=>a+b,0)+(g.mi||0);
 const gst=g=>g.ai?.on?g.ai.s:g.proj?`製作「${g.proj.title}」`:g.promo?'打歌中':g.show?(g.show.tour?'世界巡演中':'籌備演唱會'):g.debut?'空檔期':'等待出道';
 
@@ -70,6 +72,30 @@ const board=()=>{const l=gList();if(!l.length)return'';const mx=Math.max(1,...l.
 // 舊存檔的「大賞」「得獎」和新的年度獎項都算大獎
 const isBigAw=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x);
 
+// ---- 小卡片與最近消息 ----
+// 每則消息的標題、說明、頭像；c 為標題顏色，al 是需要注意的紅色卡片
+const newsOf=e=>{const g=E.grp(e.gid),a=e.aid&&E.art(e.aid),s=e.staff&&E.stf(e.staff),L=g&&(E.art(g.lead)||E.mem(g)[0]),bg=g?Art.GC[g.color]+'66':undefined,A=/^(clash|aceann|aceend)$/.test(e.k)?E.aceOf(e.k=='aceend'?e.d-84:e.d):null,
+ i=(l=>l?face(l,'',bg):'<span class="ni"></span>')(e.look||a?.look||s?.look||(A&&e.k!='clash'?A.look[0]:L?.look)),gn=g?g.n:e.gn||'';
+ const R={
+  release:()=>[`${e.r.g} 回歸「${e.r.t}」`,`首週 ${num(e.r.copies)} 張，評價 ${(e.r.scores.reduce((x,y)=>x+y,0)/4).toFixed(1)}`],
+  show:()=>[`${gn} ${e.t}`,`${e.v}，${e.n} 場，售票率 ${Math.round(e.sold/e.seats*100)}%`,e.sold/e.seats>.6?'good':'bad'],
+  tour:()=>[`${e.g} 世界巡演圓滿結束`,`${e.l.length} 站，總收入 ${fmt(e.rev)}`,'good'],stage:()=>[`${gn} ${e.t}`,`「${e.s||''}」拿下音樂節目一位`,'good'],
+  clash:()=>[`${gn} 撞上 ${A.n}，${e.win?'搶下一位':'一位被搶走'}`,e.win?`粉絲 +${num(e.nf)}${e.sp?`，星光點 +${e.sp}`:''}`:`公司連輸 ${e.ls||1} 次，下次會好贏一點`,e.win?'good':''],
+  aceann:()=>[e.nw?`新王牌團 ${A.n} 出道`:`${A.n} 預告回歸`,`${mon(e.d)}${e.nw?'出道':'回歸'}，到時是${AST[A.st][0]}期`],aceend:()=>[`${A.n} 宣布解散`,`${mon(e.d)}起由新團接棒`],
+  bigre:()=>{const N=l=>l.map(E.grp).filter(Boolean).map(g=>g.n).join('、'),u=N(e.up),d=N(e.dn);return['公司內排名更新',[u&&u+' 升上大團',d&&d+' 變回小團'].filter(Boolean).join('，')]},
+  auto:()=>[e.t,`${e.gn}${e.an?' '+e.an:''}，${e.ef}`,e.q?'':'bad',!e.q],
+  over:()=>[`${e.an} 過勞，休養 ${e.dd} 天`,'名聲 -2，點一下看說明','bad',1],deal:()=>[`${e.an} 這次沒有談成`,'隨時可以再試一次'],res:()=>[e.t,e.x.split('\n\n')[1]||e.x]}[e.f||e.k];
+ const[t,d,c='',al]=R?R():[e.t||'',''];return{i,t:esc(t),d:esc(d),c,al}};
+const newsRow=e=>{const n=newsOf(e);return`<button class="nwr" data-a="nopen" data-v="${e.id}">${n.i}<span class="g"><b class="${n.c}">${n.t}</b>${e.k=='auto'?' <span class="tag t">代管</span>':''}<small>${n.d}</small></span><span class="dim">${E.date(e.day).m}/${e.day%28+1}</span><i class="${e.rd?'':'on'}"></i></button>`};
+// 小卡片停留約 6 秒，紅色的 10 秒；視窗開著時不倒數
+const nt=document.createElement('div');nt.id='nt';$('goal').after(nt);
+let ntG=null,ntId=0,ntL=[],ntT=0;
+function cards(now){const N=G?.news||[],dt=Math.min(1000,now-ntT);ntT=now;if(ntG!=G){ntG=G;ntId=Math.max(0,...N.map(n=>n.id));ntL=[]}
+ for(const e of N.filter(n=>n.id>ntId).reverse()){ntId=e.id;if(!e.q)ntL.unshift({e,left:newsOf(e).al?10000:6000})}
+ if(!modal)ntL.forEach(c=>c.left-=dt);ntL=ntL.filter(c=>c.left>0&&N.includes(c.e)&&!c.e.rd);
+ const on=ntL.length&&!Scene.ghost,mx=tab&&innerWidth<=700?1:innerHeight<620?2:3,h=on?ntL.slice(0,mx).map(({e})=>{const n=newsOf(e);return`<button class="c ${n.al?'al':''}" data-a="nopen" data-v="${e.id}">${n.i}<span class="g"><b class="${n.c}">${n.t}</b><small>${n.d}</small></span><span class="dim">›</span></button>`}).join('')+(ntL.length>mx?`<button class="m" data-a="nlist" data-v="">還有 ${ntL.length-mx} 則消息</button>`:''):'';
+ if(h){const g=$('goal');nt.style.top=g.offsetTop+g.offsetHeight+8+'px'}set(nt,h)}
+
 // ---- 分頁 ----
 const TABS={home:'總覽',art:'藝人',grp:'團體',jobs:'通告',team:'團隊',room:'設施',biz:'經營'};
 const P={
@@ -80,6 +106,7 @@ home(){
  <div class="kp"><div><span>公司市值</span><b class="big">${fmt(E.value())}</b></div><div><span>公司名聲</span><b class="big">${Math.round(G.rep)}<small class="dim"> / 100</small></b></div></div>
  ${aceBar()}${awBar()}${today?`<h2>旗下團體</h2>${today}`:''}
  <h2>本季流行</h2><p><span class="tag y">${D.genres[G.trend.g]}曲風</span> <span class="tag y">${D.concepts[G.trend.c]}概念</span></p>
+ ${G.news?.length?`<h2 id="nws">最近消息</h2><p class="dim" style="margin:0 0 4px">點一下看完整內容。</p>${G.news.slice(0,10).map(newsRow).join('')}`:''}
  <h2>公司日誌</h2>${G.log.slice(0,25).map(l=>`<div class="led"><span class="g ${l.c=='good'?'good':l.c=='bad'?'bad':''}">${esc(l.t)}</span><span class="dim" style="white-space:nowrap;margin-left:10px">${E.date(l.d).m}/${l.d%28+1}</span></div>`).join('')}`},
 art(){
  const line=a=>{const ac=E.activity(a),t=ac.k=='off'?`<span class="tag y">${a.off.why}</span>`:ac.k=='job'?`<span class="tag J">${esc(ac.j.n)}</span>`:ac.k=='show'?'<span class="tag J">音樂節目</span>':`<span class="tag ${ac.k}">${D.acts[ac.k].n}</span>`;
@@ -124,7 +151,7 @@ biz(){
  const h=G.hist.slice(-24),mx=Math.max(1,...h.map(x=>Math.max(x.inc,x.exp)));
  const fold=(k,t,r,body)=>`<div class="faq" style="margin-top:10px"><button data-a="fold" data-v="${k}" aria-expanded="${!!sub[k]}"><span>${t}</span><span>${r}　${sub[k]?'－':'＋'}</span></button>${sub[k]?`<div class="ans">${body()}</div>`:''}</div>`;
  const can=D.strats.filter(s=>G.st[s.id]==null&&G.money>=s.c&&E.fans()>=s.fans).length;
- return`${fold('rank','全球排行',`第 ${E.rank()} 名`,()=>all.map((r,i)=>`<div class="rk ${r.me?'me':''}"><span>${r.me?E.rank():i+1}</span><span>${esc(r.n)}${(x=>x?` <span class="tag y">王牌 ${x[1]}</span>`:'')(D.aces.list.find(x=>x[0]==r.n))}</span><span>${fmt(r.v)}</span></div>`).join(''))}
+ return`${fold('rank','全球排行',`第 ${E.rank()} 名`,()=>all.map((r,i)=>`<div class="rk ${r.me?'me':''}"><span>${r.me?E.rank():i+1}</span><span>${esc(r.n)}${(x=>x?` <span class="tag y">王牌 ${x.n}</span>`:'')(E.aces().find(x=>x.c==r.n))}</span><span>${fmt(r.v)}</span></div>`).join(''))}
  ${fold('strat','經營戰略',can?`<b class="good">可啟動 ${can} 項</b>`:`已啟動 ${D.strats.filter(s=>G.st[s.id]!=null).length} / ${D.strats.length}`,()=>D.strats.map(s=>`<div class="it row nw"><div class="g"><h3>${s.n}</h3><span class="dim">${s.d}${G.st[s.id]!=null?'':`　需粉絲 ${num(s.fans)}`}</span></div>${G.st[s.id]!=null?'<span class="tag t">已啟動</span>':btn('strat',s.id,fmt(s.c),'sm pri',G.money<s.c||E.fans()<s.fans)}</div>`).join(''))}
  ${G.office<2?'':`<h2>大型事業</h2><p class="dim">投入的資金會計入公司市值，也能抵稅。每升一級費用 2.3 倍，最高 10 級。已投入 ${fmt(E.asset())}</p>${D.mega.filter(x=>x.o<=G.office+1).map(x=>{const c=E.megaCost(x),lv=E.mg(x.id);return`<div class="it row nw"><div class="g"><h3>${x.n} ${lv?`<span class="tag y">Lv.${lv}</span>`:''}</h3><span class="dim">每級：${x.d}</span></div>${lv>=10?'<span class="tag t">最高級</span>':btn('mega',x.id,fmt(c),'sm pri',G.money<c)}</div>`}).join('')}${(x=>x?`<p class="dim">搬到${D.offices[x.o-1].n}後會開放更多事業。</p>`:'')(D.mega.find(x=>x.o>G.office+1))}`}
  ${G.office<3?'':`<h2>收購</h2><p class="dim">可收購市值不到你一半的公司，每半年一家。旗下廠牌每月上繳市值 0.4%。${E.buyWait()?`還要 ${E.buyWait()} 天才能再收購。`:''}${G.subs.length?`<br>旗下廠牌：${G.subs.map(x=>x.n).join('、')}`:''}</p>${G.rivals.filter(x=>x.v<=v*.5).slice(0,4).map(x=>`<div class="it row nw"><div class="g"><h3>${esc(x.n)}</h3><span class="dim">市值 ${fmt(x.v)}</span></div>${btn('buy',x.n,fmt(E.buyCost(x)),'sm pri',G.money<E.buyCost(x)||E.buyWait())}</div>`).join('')||'<p class="dim">目前沒有規模合適的對象</p>'}`}
@@ -135,6 +162,7 @@ biz(){
  <div class="faq" style="margin-top:16px"><button data-a="ledt" data-v="" aria-expanded="${!!sub.led}"><span>上月明細</span><span>${(n=>`${n>0?'+':''}${fmt(n)}`)(Object.values(G.lastLed).reduce((a,b)=>a+b,0))}　${sub.led?'－':'＋'}</span></button>${sub.led?`<div class="ans">${led(G.lastLed)}</div>`:''}</div>
  <h2>銀行</h2><p>目前貸款 ${fmt(G.loan)}　<span class="dim">月息 1%，還可借 ${fmt(E.borrowMax())}</span></p><div class="row">${btn('borrow','.5','借一半額度','sm',!E.borrowMax())}${btn('borrow','1','借滿額度','sm',!E.borrowMax())}${btn('repay','','全部還款','sm',!G.loan||G.money<=0)}</div>
  <h2>存檔與設定</h2><p class="dim">每週自動存在這個瀏覽器，下次打開會接著玩。手動存檔另外存放，不會被自動存檔蓋掉。</p><p>手動存檔：${esc(handInfo())}</p><div class="row">${btn('save','','立即存檔','sm')}${btn('back','','讀取手動存檔','sm')}${btn('snd','',snd?'音效：開':'音效：關','sm')}${btn('new','','重新開局','sm')}</div>
+ <h2>消息提示</h2><div class="opts" style="grid-template-columns:1fr">${btn('pops','',`精簡<small>重要的事和第一次發生的事跳視窗，其他用小卡片</small>`,G.pop?'':'on')}${btn('pops','1',`全部跳出<small>每件事都跳視窗，代管團的隨機事件除外</small>`,G.pop?'on':'')}</div>
  <h2>換裝置</h2><p class="dim">${dl?'下載存檔後，在另一個裝置選擇那個檔案。':'複製存檔碼，到另一個裝置貼上。'}</p><div class="row">${dl?btn('down','','下載存檔','sm'):''}${btn('pick','','選擇存檔檔案','sm')}${btn('code','','存檔碼','sm')}</div>`}};
 
 // ---- 視窗 ----
@@ -148,13 +176,15 @@ const M={
  title:()=>`<h2><span class="nb">上輩子糊到解散，</span><span class="nb">這輩子我要拿大賞</span></h2>${STG}<p>你頂下一間小小的練習室，手上有一名經紀人、一名星探和兩個追夢的練習生。目標是打造全球第一的娛樂公司。</p>${modal.born?`<p class="good">重生加成：${bornTx}</p>`:''}<label for="cn">公司名稱</label><input type="text" id="cn" maxlength="10" value="${esc(modal.name||'星途娛樂')}" autocomplete="off">${ft(btn('start','','開張！','pri'),btn('code','','讀取存檔'))}<p class="dim">粉絲自製遊戲。藝人姓名取自真實偶像，能力為主觀設定，劇情與事件純屬虛構，與本人及所屬公司無關。</p>`,
  info:e=>`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="pre g">${esc(e.x)}</p></div>${ok()}`,
  choice:e=>e.res?`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="pre g">${esc(e.res)}</p></div>${ok()}`:`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="g">${esc(e.x)}</p></div><div class="ch" style="display:grid;gap:8px;margin-top:12px">${(h=>e.opts.map((o,i)=>btn('choose',i,esc(o)+(h[i]||[]).map(q=>`<span class="ef ${q.bad?'bad':q.by?'by':''}">${q.p?`<b>${q.p}</b>　`:''}${esc(q.s)}</span>`).join(''),'',E.optOff(e,i))).join(''))(E.hints(e))}</div>`,
- aceann:e=>{const a=E.aceOf(e.d);return`<h2>${a.n} 預告回歸！</h2><canvas id="stgA" width="280" height="130"></canvas><p>${a.c}公布，旗下王牌團 <b>${a.n}</b> 將在 <b>${mon(e.d)}</b> 推出新歌，整個月都會上音樂節目。</p><p class="dim">那個月打歌的團，要跟他們搶一位。想避開的話，可以把回歸排在別的月份。</p>${ok()}`},
+ aceann:e=>{const a=E.aceOf(e.d);return`<h2>${e.nw?`新王牌團 ${a.n} 出道！`:`${a.n} 預告回歸！`}</h2><canvas id="stgA" width="280" height="130"></canvas><p>${a.c}公布，旗下王牌團 <b>${a.n}</b> 將在 <b>${mon(e.d)}</b> 推出${e.nw?`出道曲，接替解散的 ${a.pn}`:'新歌'}，整個月都會上音樂節目。</p>${aceRow(e.nw?'出道時的狀態':'到時的狀態',a)}<p class="dim">那個月打歌的團，要跟他們搶一位。想避開的話，可以把回歸排在別的月份。</p>${ok()}`},
+ aceend:e=>{const a=E.aceOf(e.d-84),l=E.aces().filter(x=>x.c!=a.c);return`<h2>${a.n} 宣布解散</h2><div class="acf">${a.look.map(x=>face(x,'s',Art.GC[a.col]+'66')).join('')}</div><p>${a.c}的王牌團 <b>${a.n}</b> 活動三年後解散。${e.last?`${mon(e.d-84)}是他們最後一次回歸。`:''}公司預告，${mon(e.d)}起由新團接棒。</p>${e.vs?`<div class="acr"><span>你和 ${a.n} 的對決</span><b>${e.vs[0]} 勝 ${e.vs[1]} 敗</b></div>`:''}<h3 style="margin:14px 0 4px">其他王牌團</h3>${l.map(x=>aceRow(x.n,x)).join('')}${ok()}`},
  bigre:e=>{const N=l=>l.map(i=>E.grp(i)).filter(Boolean).map(g=>`<b>${esc(g.n)}</b>`).join('、');return`<h2>${e.first?'公司有大團了！':'公司內排名更新'}</h2>${e.up.length?`<p>${N(e.up)} ${e.first?'成為公司的大團':'升上大團'}。</p>`:''}${e.dn.length?`<p>${N(e.dn)} 變回小團。</p>`:''}<div>${ord().slice(0,6).map(ordRow).join('')}</div><p class="dim">撞上王牌團時，小團贏了算逆襲，獎勵更多。</p>${ok()}`},
  clash:e=>{const a=E.aceOf(e.d),g=E.grp(e.gid),mx=Math.max(e.me,e.it);return`<h2>${e.win?(e.big?'王牌對決，贏了！':'小團大逆襲！'):e.big?'一位被搶走了':'撞上大霧……'}</h2><div class="vs"><canvas id="stgB" width="140" height="120"></canvas><canvas id="stgA" width="140" height="120"></canvas><b>VS</b></div>
- <div class="vsn"><div><b>${esc(g.n)}</b><br><span class="dim">「${esc(e.t)}」</span></div><div><b>${a.n}</b><br><span class="dim">${a.c}</span></div></div>
+ <div class="vsn"><div><b>${esc(g.n)}</b><br><span class="dim">「${esc(e.t)}」</span></div><div><b>${a.n}</b> ${aceTag(a)}<br><span class="dim">${a.c}</span></div></div>
  <div class="row nw">${bar(e.me/mx*100,'t')}<b style="width:74px;text-align:right">${e.me} 分</b></div><div class="row nw">${bar(e.it/mx*100,'r')}<b style="width:74px;text-align:right">${e.it} 分</b></div>
- <p>${e.win?(e.big?`同週回歸的 ${a.n} 緊追在後，最後由 ${esc(g.n)} 捧走一位獎盃！`:`沒有人看好這場對決，結果 ${esc(g.n)} 從 ${a.n} 手中搶下一位。全網都在問：「這團是誰？」`):e.big?`${a.n} 以些微差距拿下本週一位。粉絲已經在約下週的投票了。`:`這週的話題全被 ${a.n} 蓋過。不過有不少路人因為同台，第一次認識了 ${esc(g.n)}。`}</p>${e.nf?`<p class="good">新增粉絲約 +${num(e.nf)}${e.sp?`　星光點 +${e.sp}`:''}</p>`:''}${ok(e.win?'恭喜！':'下週再拚')}`},
+ <p>${e.win?(e.big?`同週回歸的 ${a.n} 緊追在後，最後由 ${esc(g.n)} 捧走一位獎盃！`:`沒有人看好這場對決，結果 ${esc(g.n)} 從 ${a.n} 手中搶下一位。全網都在問：「這團是誰？」`):e.big?`${a.n} 以些微差距拿下本週一位。粉絲已經在約下週的投票了。`:`這週的話題全被 ${a.n} 蓋過。不過有不少路人因為同台，第一次認識了 ${esc(g.n)}。`}</p>${e.nf?`<p class="good">新增粉絲約 +${num(e.nf)}${e.sp?`　星光點 +${e.sp}`:''}</p>`:''}${!e.win&&e.ls?`<p class="kpz"><b>${e.ls>1?`公司連輸 ${e.ls} 次`:'這次輸了'}</b><br>粉絲不服氣，開始幫忙衝票。下次撞上王牌團會${e.ls>1?'更':''}好贏一點，贏了就重算。</p>`:''}${ok(e.win?'恭喜！':'下週再拚')}`},
  move:e=>`<h2>${esc(e.t)}</h2><p>${esc(e.x)}</p>${ok('太棒了')}`,
+ auto:e=>`<h2>${esc(e.t)}</h2><div class="row nw" style="align-items:start">${who(e)}<p class="g">${esc(e.x)}</p></div><div class="kpz"><b>經紀人已經處理</b><br>選了「${esc(e.op)}」<br>${esc(e.tx)}<br><b>${esc(e.ef)}</b></div>${ok()}`,
  stage:e=>`<h2>${esc(e.t)}</h2>${STG}<p>${esc(e.x)}</p>${ok('恭喜！')}`,
  cands:e=>{const l=e.ids.map(i=>G.cands.find(a=>a.id==i)).filter(Boolean);return`<h2>星探從${e.loc}回來了</h2><p class="dim">資金 ${fmt(G.money)}　藝人 ${G.artists.length} / ${D.offices[G.office].tr} 名。每名練習生每月培訓費 60 萬。</p>${E.full()&&l.length?fullTx():''}${e.off&&!E.full()?`<p class="bad">${e.off}，自動重複已關閉。</p>`:e.off?'<p class="bad">星探的自動重複已關閉。</p>':''}${l.map(a=>`<div class="it"><div class="row nw">${face(a.look)}<div class="g"><h3>${esc(a.n)} <span class="dim">${a.g=='f'?'女':'男'} ${a.age} 歲 ${D.nats[a.nat]}</span></h3>${src(a)}${quad(a)} ${pot(a)} <span class="tag t">${D.traits[a.tr].n}</span> <span class="dim">${D.traits[a.tr].d}</span></div></div>${stats(a)}${btn('sign',a.id,`簽約　${fmt(E.signFee(a))}`,'pri',G.money<E.signFee(a)||G.artists.length>=D.offices[G.office].tr)}</div>`).join('')||'<p>處理完畢！</p>'}${ft(btn('nocand','',l.length?'其餘婉拒，結束':'關閉'))}`},
  release:e=>{const r=e.r,s=r.scores.reduce((a,b)=>a+b);return`<h2>${r.debut?'出道':'回歸'}！${esc(r.g)}「${esc(r.t)}」</h2>${STG}<div class="sc4">${r.scores.map((x,i)=>`<div><b>${x}</b><span class="dim">${['樂評人','電台 DJ','舞蹈圈','網友'][i]}</span></div>`).join('')}</div>
@@ -208,7 +238,7 @@ const M={
 
 function open(m){modal=m;draw(true)}
 function drawModal(top){const o=$('mw').classList.contains('on');$('mw').classList.toggle('on',!!modal);if(!modal){$('md').innerHTML=$('md')._h='';$('app').inert=false;return}
- const y=$('md').scrollTop,h=M[modal.k](modal);if($('md')._h!=h){const f=document.activeElement?.dataset,a=f?.a,v=f?.v;if(top)$('md').innerHTML=$('md')._h=h;else render($('md'),h);$('md').scrollTop=top?0:y;if(a&&!top)[...$('md').querySelectorAll('button')].find(b=>b.dataset.a==a&&b.dataset.v==v)?.focus({preventScroll:true})}
+ const y=$('md').scrollTop,h=(x=>modal.fst&&G.queue[0]==modal?x.replace(/<div class="ft">(?![\s\S]*<div class="ft">)/,'<p class="kpz"><b>第一次發生</b><br>之後同樣的事會改用左上角的小卡片通知，不會暫停遊戲。</p>$&'):x)(M[modal.k](modal));if($('md')._h!=h){const f=document.activeElement?.dataset,a=f?.a,v=f?.v;if(top)$('md').innerHTML=$('md')._h=h;else render($('md'),h);$('md').scrollTop=top?0:y;if(a&&!top)[...$('md').querySelectorAll('button')].find(b=>b.dataset.a==a&&b.dataset.v==v)?.focus({preventScroll:true})}
  $('app').inert=true;if(!o||top)$('md').focus({preventScroll:true})}
 const grpOk=e=>{const g=E.grp(e.gid);return g&&E.mem(g).length};
 function next(){modal=null;while(G&&G.queue.length){const e=G.queue[0];if(e.k=='combo'){G.queue.shift();toast(`發現組合「${e.n}」！${e.d}　星光點 +15`,'y');tune([659,784,1047]);continue}if(e.k=='goal'){G.queue.shift();toast(`達成目標：${e.t}${e.r?`　+${fmt(e.r)}`:''}`,'y');tune([523,659,784]);continue}if(e.k=='clash'&&!grpOk(e)){G.queue.shift();continue}modal=e;if(['release','stage','show','award','dae','end','move','awsel'].includes(e.k))tune([523,659,784,1047]);else beep(440);break}draw(true)}
@@ -243,11 +273,13 @@ const keep=()=>{const a=$('gn'),b=$('tt');if(a)modal.n=a.value.trim();if(b)modal
 const setO=(k)=>v=>{keep();v=+v;if(k=='mkt'){const m=modal.o.mkt;m.includes(v)?m.splice(m.indexOf(v),1):m.push(v)}else modal.o[k]=v};
 const A={
  goal(v){const f=$('goal').dataset.f;tab=v;if(v=='team')teamR='scout';if(f)sub[f]=1;$('pn').scrollTop=0;Scene.done()},
- tab(v){tab=v==tab&&v!='home'?'':v;$('pn').scrollTop=0;Scene.done()},zoom(v){+v?Scene.zoom(+v>0?1.15:1/1.15):Scene.center()},help(){open({k:'help',q:''});return 1},faq(v){if(modal?.k!='help'){open({k:'help',q:v});return 1}modal.q=modal.q==v?'':v},hallt(){sub.hall=!sub.hall},ledt(){sub.led=!sub.led},fold(v){sub[v]=!sub[v]},fav(){open({k:'fav',id:G.groups.find(g=>g.debut)?.id});return 1},favg(v){modal.id=+v},favok(v){if(!err(E.favor(v,modal.id)))return;toast(`${D.favors[v].n}：安排好了`,'y');tune([523,659,784])},retut(){G.tut=0;close();return 1},tut(){G.tut++;tutTick();draw()},skip(){G.tut=-1;draw()},tip(){if(tipOn)G.tips[tipOn.id]=1;tipOn=null},
+ tab(v){if(tab=='home'&&G.news)G.news.forEach(n=>n.rd=1);tab=v==tab&&v!='home'?'':v;$('pn').scrollTop=0;Scene.done()},zoom(v){+v?Scene.zoom(+v>0?1.15:1/1.15):Scene.center()},help(){open({k:'help',q:''});return 1},faq(v){if(modal?.k!='help'){open({k:'help',q:v});return 1}modal.q=modal.q==v?'':v},hallt(){sub.hall=!sub.hall},ledt(){sub.led=!sub.led},fold(v){sub[v]=!sub[v]},fav(){open({k:'fav',id:G.groups.find(g=>g.debut)?.id});return 1},favg(v){modal.id=+v},favok(v){if(!err(E.favor(v,modal.id)))return;toast(`${D.favors[v].n}：安排好了`,'y');tune([523,659,784])},retut(){G.tut=0;close();return 1},tut(){G.tut++;tutTick();draw()},skip(){G.tut=-1;draw()},tip(){if(tipOn)G.tips[tipOn.id]=1;tipOn=null},
  lesson(v){const x=E.lesson(modal.id,v);if(x.v){toast(`${D.lessons[v]}成功，${lname(v)} +${x.v}`,'y');tune([523,659,784])}else err(x)},fac(v){open({k:'fac',o:G.rooms[+v.slice(1)]});return 1},
  plok(){const h=Scene.ghost,e=h.obj?E.moveTo(h.obj,h.x,h.y,h.r):E.build(h.t,h.x,h.y,h.r);if(err(e)){tune([392,523]);Scene.done();next();return 1}},plno(){Scene.done()},spin(){Scene.spin()},shift(){const o=modal.o;close();Scene.place(o.t,o);draw();return 1},speed(v){speed=+v},close,
  start(){const n=$('cn').value.trim();const b=modal.born&&D.crisis.born;G=E.create(n);if(b){G.money+=b.m;G.sp+=b.sp}Scene.reset();view();save();next();return 1},
- choose(v){modal.res=E.resolve(modal,+v)||'……';beep(600)},
+ choose(v){const e=modal,r=E.resolve(e,+v)||'……';beep(600);if(G.pop||['renew','army'].includes(e.ev)){e.res=r;return}E.news({k:'info',f:'res',t:e.t,x:r,aid:e.aid,gid:e.gid,staff:e.staff});close();return 1},
+ nopen(v){const e=G.news.find(n=>n.id==v);if(!e)return;e.rd=1;if(e.k=='clash'&&!grpOk(e)){toast('這個團體已經不在公司了');return}open({...e,fst:0});return 1},
+ nlist(){tab='home';draw();$('nws')?.scrollIntoView({block:'start'});return 1},pops(v){G.pop=v?1:0},
  sign(v){err(E.sign(+v))&&tune([523,784])},nocand(){E.dropCands(modal.ids);close();return 1},
  artist(v){open({k:'artist',id:+v});return 1},rest(v){const a=E.art(+v);a.off={why:'休假',until:G.day+3}},dism(v){open({k:'dism',id:+v});return 1},dismiss(v){const n=E.art(+v)?.n;E.release(+v);toast(`已與${n}解約`);close();return 1},
  sched(v){const t=v[0]=='a'?E.art(+v.slice(1)):v[0]=='g'?E.grp(+v.slice(1)):null;open({k:'sched',v,b:'D',t:t?t.n+' ':'練習生班',s:t?(v[0]=='a'?E.schedOf(t):t.sched):G.sched});return 1},
@@ -343,7 +375,7 @@ const waits=()=>G.tut>=0&&G.tut<TUT.length?!TUT[G.tut].run:!!tipOn;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(100,now-last);if(dt<30)return;last=now;frame++;
  if(G&&!modal&&speed&&!document.hidden&&!Scene.ghost&&!waits()){acc+=dt*speed;if(acc>1100&&!hold&&now-scr>200){acc=0;E.tick();if(G.day%7==0)save();if(G.queue.length)next();else draw()}}
- Scene.draw(G&&(!speed||picking()));if(frame%4==0&&!hold)tutTick();
+ Scene.draw(G&&(!speed||picking()));if(frame%4==0&&!hold){tutTick();cards(now)}
  const dc=$('dae');if(dc&&modal){if(daeOn!=modal){daeOn=modal;daeT=0}const g=E.grp(modal.gid),x=modal.list[0],m=g?E.mem(g):[],L=m.find(a=>a.id==g.lead)||m[0];if(!reduced&&++daeT==Art.LIFT+12)tune([523,659,784,1047,784,1047,1319]);Art.daesang(dc.getContext('2d'),280,198,{ms:m.filter(a=>a!=L).map(a=>a.look),lead:L?L.look:DEMO[0],col:Art.GC[g?g.color:0],k:x.a=='gram'?'gram':x.star,tri:x.crown?D.awards.find(a=>a.id==x.a).cat.map(c=>c.n):null,t:x.c+' '+(x.crown?x.t:x.ts?.length?x.ts[0]:x.t)},reduced?120:daeT)}
  for(const id of['stgA','stgB']){const s=$(id);if(s&&modal){const a=E.aceOf(modal.d),g=E.grp(modal.gid);Art.stage(s.getContext('2d'),s.width,s.height,id=='stgA'?a.look:E.mem(g).slice(0,5).map(x=>x.look),Art.GC[id=='stgA'?a.col:g.color],reduced?20:frame)}}
  const st=$('stg');if(st&&modal){const g=modal.k!='title'&&G&&(E.grp(modal.gid||modal.list?.find(a=>a.t)?.gid)||(modal.k=='end'?G.groups[0]:null));Art.stage(st.getContext('2d'),280,130,g?E.mem(g).map(a=>a.look):DEMO,Art.GC[g?g.color:0],reduced?20:frame)}}

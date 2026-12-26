@@ -110,7 +110,10 @@ concepts:['清純','帥氣女力／硬派','校園青春','暗黑世界觀','夏
 aff:['222232111','130101302','112011123','121312110','212121132','113211210','312002012','223021122','121030212'].map(s=>[...s].map(Number)),
 // 倒閉危機：safe 天內的緊急貸款不計次，之後第 loans 次進入危機，共 days 天，要還掉 cut 比例的貸款並連續撐 hold 天，所以最晚要在 days-hold 天內達標；born 破產後重生的加成
 // 對手王牌團：early 是江南＋全球前 10 之前每月出現的機率（依據點），busy、need、aw、brand 依對手等級 0 到 5；win、lose 為撞期後的獎勵 [粉絲比例, 粉絲數, 星光點, 名聲]
-aces:{list:[['泰坦音樂集團','NOCTRA',4,[3,1,0,4,2]],['蜂窩娛樂','HEXLUME',1,[0,2,4,1,3]],['日出唱片','SOLVANE',6,[2,4,1,3,0]]],
+// 王牌團：三家公司各一團，名字依世代輪替。life：一代幾個月、新人期到第 rook 個月、巔峰到第 peak 個月，之後下滑；start 是第一代開始時的月數
+// st：新人、巔峰、下滑時實力加減；lose：每連輸一次對手減 lose，最多算 loseN 次
+aces:{list:[['泰坦音樂集團',['NOCTRA','VESPERA','OBSIDRA','KRYSVEIL','NYXEON','MORVANE','ERIVELLE','ZENTHRA'],4,[3,1,0,4,2]],['蜂窩娛樂',['HEXLUME','ARKELION','CALYXIA','PRISMAEL','ORYXEN','FAELUNE','LUMIRETH','VANTHOR'],1,[0,2,4,1,3]],['日出唱片',['SOLVANE','AMBRELLE','DRAYVOX','HELIONNE','SERAPHYX','RYZENTH','CORALYNE','MIRAVEIL'],6,[2,4,1,3,0]]],
+ life:36,rook:6,peak:22,start:[6,18,30],st:[-6,0,-10],lose:4,loseN:3,
  early:[.1,.15,.18],busy:[0,.2,.3,.4,.45,.5],need:[0,8,5,3,1,0],aw:[0,12,8,4,1,-2],brand:[0,.08,.14,.2,.24,.28],
  floor:94,over:2,slip:.25,weak:4,winB:[.005,0,5,0],winS:[.03,500,10,1],capS:50000,loseB:[.005,50],loseS:[.008,100],hold:3,every:168},
 // 星光點：能力每滿 step 給 train；自己接的通告 job、自動接案 auto；代管團所有來源乘 ai

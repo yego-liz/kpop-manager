@@ -231,8 +231,8 @@ const DIS_STR=30;
 const hofOf=g=>({n:g.n,color:g.color,debut:g.debut,end:0,peak:Math.max(g.peak||0,gf(g)),best:g.best||null,wins:g.wins,aw:g.aw.slice(),n_rel:g.n_rel,m:(mem(g).length?mem(g):[]).map(a=>({n:a.n,look:a.look}))});
 function disband(id){const g=grp(id);if(!g)return;if(g.debut){const h=hofOf(g);if(!h.m.length)h.m=g.hm||[];h.end=G.day;(G.hof=G.hof||[]).unshift(h);if(G.hof.length>60){let i=60;while(i>0&&G.hof[i].bye)i--;G.hof.splice(i,1)}}G.staff.forEach(s=>s.gid==id&&(s.gid=0));const ms=mem(g);ms.forEach(a=>{a.gid=0;a.jobs=[];a.sched=null;a.join=G.day;a.str=Math.max(a.str,Math.min(85,a.str+DIS_STR))});G.groups=G.groups.filter(x=>x!=g);G.offers=G.offers.filter(o=>o.gid!=id);G.flags.disband++;log(`${g.n} 解散了${ms.length?`，${ms.length} 位成員回到練習生班`:''}。`,'bad')}
 
-// 告別演唱會：出道滿 5 年可辦。收入是近一年平均月收入的 2 倍，三成粉絲支持下一個出道的新團，團體進傳奇紀念館，藝人離開公司
-const BYE={y:5,k:2,fan:.3,cap:3e7,sp:50},BIGA=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x),exOf=h=>h.aw.some(BIGA)?'cup':h.wins>=10?'mic':'stick',museum=()=>(G.hof||[]).filter(h=>h.bye),exN=k=>Math.min(5,museum().filter(h=>h.ex==k).length);
+// 告別演唱會：出道滿 7 年可辦（跟第一次合約到期同一天）。收入是近一年平均月收入的 2 倍，三成粉絲支持下一個出道的新團，團體進傳奇紀念館，藝人離開公司
+const BYE={y:7,k:2,fan:.3,cap:3e7,sp:50},BIGA=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x),exOf=h=>h.aw.some(BIGA)?'cup':h.wins>=10?'mic':'stick',museum=()=>(G.hof||[]).filter(h=>h.bye),exN=k=>Math.min(5,museum().filter(h=>h.ex==k).length);
 function byeOff(g){if(!g?.debut)return'還沒出道';const w=g.debut+BYE.y*336-G.day;return w>0?`出道滿 ${BYE.y} 年才能舉辦，還要 ${Math.ceil(w/28)} 個月`:g.proj||g.show?'先完成目前的企劃或演出':G.crisis?'倒閉危機中不能舉辦':awN(g.id)?'已經報名年末典禮，等頒獎結束再辦':!mem(g).length?'沒有成員':''}
 function byePlan(g){const m=g.mh||[],inc=Math.round(Math.max(0,m.length?sum(m)/m.length:0)*BYE.k),f=gf(g),k=Math.min(BYE.fan,BYE.cap/Math.max(1,f)),leg={};let n=0;for(const r of RG)n+=leg[r]=Math.round(g.fans[r]*k);return{inc,leg,n,sp:BYE.sp}}
 function farewell(id){const g=grp(id),no=byeOff(g);if(no)return no;const p=byePlan(g),ms=mem(g),h=hofOf(g);h.end=G.day;h.bye=1;h.ex=exOf(h);const w=h.aw.filter(BIGA).length;
@@ -410,7 +410,7 @@ function tick(){
   if(g.proj)projDay(g);if(g.promo)promoDay(g);
   for(const j of g.jobs.slice())if(d>=j.d0+j.days-1){g.jobs=g.jobs.filter(x=>x!=j);j.show?endShow(g):finishJob(g,j)}
   for(const a of mem(g))for(const j of a.jobs.slice())if(d>=j.d0+j.days-1){a.jobs=a.jobs.filter(x=>x!=j);if(!a.off)finishJob(g,j,a)}
-  if(g.end&&d>=g.end){g.end=0;push({k:'choice',ev:'renew',ctx:{gid:g.id},gid:g.id,t:`${g.n} 合約到期`,x:`專屬合約即將屆滿，外界稱為「魔之七年」。要怎麼談？`,opts:[`全力留人（簽約金 ${fmt(renewCost(g))}）`,'照現有條件談，尊重意願','和平解散']})}
+  if(g.end&&d>=g.end){g.end=0;push({k:'choice',ev:'renew',ctx:{gid:g.id},gid:g.id,t:`${g.n} 合約到期`,x:`專屬合約即將屆滿，外界稱為「魔之七年」。要怎麼談？想讓他們告別的話，續約後就能到「團體設定」籌備告別演唱會。`,opts:[`全力留人（簽約金 ${fmt(renewCost(g))}）`,'照現有條件談，尊重意願','和平解散']})}
  }
  for(const s of G.staff){if(s.cd>0)s.cd--;s.sk=Math.min(99,s.sk+.012*(1+roomLv('office')*.2));if(s.study&&--s.study==0){s.sk=Math.min(99,s.sk+ri(3,6));log(`${s.n}進修歸來，能力提升。`,'good')}if(s.task&&--s.task.left<=0)scoutBack(s)}
  if(d%7==0)week();if(d%28==0)month();if(d%336==0)year();crisisDay();

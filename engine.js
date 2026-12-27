@@ -230,14 +230,16 @@ function positions(g){const m=mem(g),t=k=>m.slice().sort((a,b)=>b[k]-a[k])[0],r=
 const DIS_STR=30;
 // 名人堂：出道過的團體解散後仍保留紀錄。hm 是最近一次發片時的成員，全員離開時也查得到
 const hofOf=g=>({n:g.n,color:g.color,debut:g.debut,end:0,peak:Math.max(g.peak||0,gf(g)),best:g.best||null,wins:g.wins,aw:g.aw.slice(),n_rel:g.n_rel,m:(mem(g).length?mem(g):[]).map(a=>({n:a.n,look:a.look}))});
-function disband(id){const g=grp(id);if(!g)return;if(g.debut){const h=hofOf(g);if(!h.m.length)h.m=g.hm||[];h.end=G.day;(G.hof=G.hof||[]).unshift(h);if(G.hof.length>60){let i=60;while(i>0&&G.hof[i].bye)i--;G.hof.splice(i,1)}}G.staff.forEach(s=>s.gid==id&&(s.gid=0));const ms=mem(g);ms.forEach(a=>{a.gid=0;a.jobs=[];a.sched=null;a.join=G.day;a.str=Math.max(a.str,Math.min(85,a.str+DIS_STR))});G.groups=G.groups.filter(x=>x!=g);G.offers=G.offers.filter(o=>o.gid!=id);G.flags.disband++;log(`${g.n} 解散了${ms.length?`，${ms.length} 位成員回到練習生班`:''}。`,'bad')}
+function disband(id){const g=grp(id);if(!g)return;if(g.debut){const h=hofOf(g);if(!h.m.length)h.m=g.hm||[];h.end=G.day;(G.hof=G.hof||[]).unshift(h);hofTrim()}G.staff.forEach(s=>s.gid==id&&(s.gid=0));const ms=mem(g);ms.forEach(a=>{a.gid=0;a.jobs=[];a.sched=null;a.join=G.day;a.str=Math.max(a.str,Math.min(85,a.str+DIS_STR))});G.groups=G.groups.filter(x=>x!=g);G.offers=G.offers.filter(o=>o.gid!=id);G.flags.disband++;log(`${g.n} 解散了${ms.length?`，${ms.length} 位成員回到練習生班`:''}。`,'bad')}
 
 // 告別演唱會：出道滿 7 年可辦（跟第一次合約到期同一天）。收入是近一年平均月收入的 2 倍，三成粉絲支持下一個出道的新團，團體進傳奇紀念館，藝人離開公司
-const BYE_OPT='籌備告別演唱會',BYE={y:7,k:2,fan:.3,cap:3e7,sp:50},BIGA=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x),exOf=h=>h.aw.some(BIGA)?'cup':h.wins>=10?'mic':'stick',museum=()=>(G.hof||[]).filter(h=>h.bye),exN=k=>Math.min(5,museum().filter(h=>h.ex==k).length);
+const BYE_OPT='籌備告別演唱會',BYE={y:7,k:2,fan:.3,cap:3e7,sp:50},BIGA=x=>/大賞$|年度(藝人|歌曲|專輯|製作)$|得獎$/.test(x),exOf=h=>h.aw.some(BIGA)?'cup':h.wins>=10?'mic':'stick',museum=()=>(G.hof||[]).filter(h=>h.bye),exN=k=>museum().filter(h=>h.ex==k).length;
+// 名人堂最多留 60 筆，告別的團不算在內，永久保留
+const hofTrim=()=>{let n=0;G.hof=G.hof.filter(h=>h.bye||++n<=60)};
 function byeOff(g){if(!g?.debut)return'還沒出道';const w=g.debut+BYE.y*336-G.day;return w>0?`出道滿 ${BYE.y} 年才能舉辦，還要 ${Math.ceil(w/28)} 個月`:g.proj||g.show?'先完成目前的企劃或演出':G.crisis?'倒閉危機中不能舉辦':awN(g.id)?'已經報名年末典禮，等頒獎結束再辦':!mem(g).length?'沒有成員':''}
 function byePlan(g){const m=g.mh||[],inc=Math.round(Math.max(0,m.length?sum(m)/m.length:0)*BYE.k),f=gf(g),k=Math.min(BYE.fan,BYE.cap/Math.max(1,f)),leg={};let n=0;for(const r of RG)n+=leg[r]=Math.round(g.fans[r]*k);return{inc,leg,n,sp:BYE.sp}}
 function farewell(id){const g=grp(id),no=byeOff(g);if(no)return no;const p=byePlan(g),ms=mem(g),h=hofOf(g);h.end=G.day;h.bye=1;h.ex=exOf(h);const w=h.aw.filter(BIGA).length;
- G.hof=[h,...(G.hof||[])];while(G.hof.length>60){let i=G.hof.length-1;while(i>=0&&G.hof[i].bye)i--;G.hof.splice(i<0?G.hof.length-1:i,1)}
+ G.hof=[h,...(G.hof||[])];hofTrim()
  money(p.inc,'告別演唱會');addSp(p.sp);G.leg=G.leg||{};for(const r of RG)G.leg[r]=(G.leg[r]||0)+p.leg[r];
  toRt(g,ms,w);
  const ids=ms.map(a=>a.id);G.artists=G.artists.filter(a=>a.gid!=id);G.staff.forEach(s=>s.gid==id&&(s.gid=0));G.groups=G.groups.filter(x=>x!=g);G.offers=G.offers.filter(o=>o.gid!=id&&!ids.includes(o.aid));G.queue=G.queue.filter(q=>!(q.k=='choice'&&(q.gid==id||q.ctx?.gid==id||ids.includes(q.aid)||ids.includes(q.ctx?.aid))));G.flags.disband++;

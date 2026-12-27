@@ -72,7 +72,7 @@ function create(name){
  G={v:2,uid:0,name:name||'星途娛樂',a0:0,day:0,money:60000,rep:50,office:0,rooms:[{t:'office',lv:1,x:0,y:0},{t:'dance',lv:1,x:4,y:0}],deco:[{t:'plant',x:0,y:7}],sp:0,cmb:[],seen:{},evl:[],tips:{},tut:0,staff:[],artists:[],cands:[],groups:[],offers:[],log:[],queue:[],
   rel:{tv:10,brand:5,fest:15,sea:0,digi:10},st:{},rivals:D.rivals.map(([n,v])=>({n,v})),hist:[],led:{},lastLed:{},inc:0,exp:0,releases:[],known:{},
   trend:{g:0,c:0},sched:'VDVDAXX',mission:0,mv:1,loan:0,bail:0,ended:false,pol:{},auto:true,flags:{jobs:0,wins:0,shows:0,awards:0,disband:0},mega:{},subs:[],trophy:{},awE:[]};
- newTrend();scan(true);
+ G.ao=D.aces.list.map(x=>R()*x[1].length|0);newTrend();scan(true);
  const s=mkStaff('scout',22,28),m=mkStaff('mgr',24,30);G.staff.push(s,m);
  for(const g of['f','f']){const a=mkArtist({g,sk:20});a.pot=Math.max(a.pot,1);G.artists.push(a)}
  log('公司成立！兩名練習生願意跟著你打拼。','good');
@@ -434,8 +434,8 @@ const AC=D.aces,debuted=()=>G.groups.filter(g=>g.debut),
  aceSt=g=>(g.lq||50)*.55+Math.log10(gf(g)+1)*11,
  bigSt=g=>{const q=g.qs||[g.lq||50];return sum(q)/q.length*.55+Math.log10(gf(g)+1)*11+(isBig(g)?AC.hold:0)},
  isBig=g=>!!G.rl&&(G.bg||[]).includes(g.id),
- // 第 i 家公司在第 d 天的王牌團：gen 第幾代，st 0 新人、1 巔峰、2 下滑。G.a0 是世代開始計算的月份
- aceBy=(i,d)=>{const[c,ns,c0,h]=AC.list[i],t=Math.max(0,Math.floor(d/28)-(G.a0||0))+AC.start[i],gen=Math.floor(t/AC.life),m=t%AC.life,col=(c0+gen*3)%8,n=ns[gen%ns.length],g=(i+gen)%3==2?'m':'f';return{c,n,pn:gen?ns[(gen-1)%ns.length]:'',col,gen,st:m<AC.rook?0:m<AC.peak?1:2,look:h.map((_,k)=>h[(k+gen)%h.length]).map((x,k)=>({h:[0,3,8,4,2][x],s:k%2,c:(x+col)%8,hs:x,g}))}},
+ // 第 i 家公司在第 d 天的王牌團：gen 第幾代，st 0 新人、1 巔峰、2 下滑。G.ao 是每局團名從清單第幾個開始。G.a0 是世代開始計算的月份
+ aceBy=(i,d)=>{const[c,ns,c0,h]=AC.list[i],t=Math.max(0,Math.floor(d/28)-(G.a0||0))+AC.start[i],gen=Math.floor(t/AC.life),m=t%AC.life,col=(c0+gen*3)%8,o=(G.ao||[])[i]||0,n=ns[(gen+o)%ns.length],g=(i+gen)%3==2?'m':'f';return{c,n,pn:gen?ns[(gen-1+o)%ns.length]:'',col,gen,st:m<AC.rook?0:m<AC.peak?1:2,look:h.map((_,k)=>h[(k+gen)%h.length]).map((x,k)=>({h:[0,3,8,4,2][x],s:k%2,c:(x+col)%8,hs:x,g}))}},
  aceOf=d=>aceBy(Math.floor(d/28)%AC.list.length,d),aces=()=>AC.list.map((_,i)=>aceBy(i,G.day)),
  aceAt=d=>{const i=Math.floor(d/28)-Math.floor(G.day/28);return i>=0&&(G.rp||[])[i]?aceOf(d):null},
  aceWant=()=>G.ended?3+Math.min(2,Math.floor((G.day-(G.endD||G.day))/672)):G.office<3?0:rank()<=3?2:rank()<=10?1:0;
@@ -620,6 +620,7 @@ function rename(g){const hit={};for(const a of[...g.artists,...g.cands]){const n
  for(const n in g.rt||{})if(RENAMED[n]){g.rt[RENAMED[n]]=g.rt[n];delete g.rt[n]}}
 // 舊存檔轉換
 function migrate(g){G=g;rename(g);if(g.a0==null)g.a0=Math.floor(g.day/28);
+ if(!g.ao){g.ao=D.aces.list.map(()=>0);const N=D.aces.ren,f=n=>N[n]||n;if(g.vs)g.vs=Object.fromEntries(Object.entries(g.vs).map(([n,x])=>[f(n),x]));if(g.av)g.av=g.av.map(f);for(const l of[g.log,g.news])for(const e of l||[])for(const k of['t','x'])if(typeof e[k]=='string')for(const o in N)e[k]=e[k].split(o).join(N[o])}
  // 戀愛禁令改成形象管理守則
  // 目標清單 2026-12-24 重排，停在舊清單哪一項就換到新的位置；已經領過獎金、但在新清單排到後面的記在 mdone，輪到時跳過
  if(!g.mv){g.mv=1;const m=g.mission,T={9:[8,['mapo']],10:[8,['mapo','win']],15:[16,[]],16:[16,['dome']],17:[17,['dome']]}[m];if(T)[g.mission,g.mdone]=T;else if(m>=18)g.mission=m+1}

@@ -112,7 +112,9 @@ aff:['222232111','130101302','112011123','121312110','212121132','113211210','31
 // 對手王牌團：early 是江南＋全球前 10 之前每月出現的機率（依據點），busy、need、aw、brand 依對手等級 0 到 5；win、lose 為撞期後的獎勵 [粉絲比例, 粉絲數, 星光點, 名聲]
 // 王牌團：三家公司各一團，名字依世代輪替。life：一代幾個月、新人期到第 rook 個月、巔峰到第 peak 個月，之後下滑；start 是第一代開始時的月數
 // st：新人、巔峰、下滑時實力加減；lose：每連輸一次對手減 lose，最多算 loseN 次
-aces:{list:[['泰坦音樂集團',['NOCTRA','VESPERA','OBSIDRA','KRYSVEIL','NYXEON','MORVANE','ERIVELLE','ZENTHRA'],4,[3,1,0,4,2]],['蜂窩娛樂',['HEXLUME','ARKELION','CALYXIA','PRISMAEL','ORYXEN','FAELUNE','LUMIRETH','VANTHOR'],1,[0,2,4,1,3]],['日出唱片',['SOLVANE','AMBRELLE','DRAYVOX','HELIONNE','SERAPHYX','RYZENTH','CORALYNE','MIRAVEIL'],6,[2,4,1,3,0]]],
+aces:{list:[['泰坦音樂集團',['GRAVEN','VESPERA','OBSIDRA','黑曜日','NYXEON','WARDEN7','IRONVOW','CLAWMARK','BLKMOTH','KINGFALL','夜行軍','ZEROFALL','STORMBOX','LASTBOSS'],4,[3,1,0,4,2]],['蜂窩娛樂',['POPCELL','ARKELION','SUGARBUG','蜜蜂數學','GLITCHY','FAELUNE','JELLYFAX','TOYROBOT','六角糖','WAVVVY','BUZZCUT','PICNIC8','MELLOWS','KIWICLUB'],1,[0,2,4,1,3]],['日出唱片',['DAWNLIT','GOLDENAM','第一班車','HELIONNE','SKYLARKS','MAYBELLE','CORALYNE','AFTERSUN','晨間新聞','TIDESONG','OPENROAD','LEMONAID','日出前','MORNINGO'],6,[2,4,1,3,0]]],
+ // 換過的舊團名，舊存檔的對戰紀錄和預告會跟著改
+ ren:{NOCTRA:'GRAVEN',KRYSVEIL:'黑曜日',MORVANE:'WARDEN7',ERIVELLE:'IRONVOW',ZENTHRA:'CLAWMARK',HEXLUME:'POPCELL',CALYXIA:'SUGARBUG',PRISMAEL:'蜜蜂數學',ORYXEN:'GLITCHY',LUMIRETH:'JELLYFAX',VANTHOR:'TOYROBOT',SOLVANE:'DAWNLIT',AMBRELLE:'GOLDENAM',DRAYVOX:'第一班車',SERAPHYX:'SKYLARKS',RYZENTH:'MAYBELLE',MIRAVEIL:'AFTERSUN'},
  life:36,rook:6,peak:22,start:[6,18,30],st:[-6,0,-10],lose:4,loseN:3,
  early:[.1,.15,.18],busy:[0,.2,.3,.4,.45,.5],need:[0,8,5,3,1,0],aw:[0,12,8,4,1,-2],brand:[0,.08,.14,.2,.24,.28],
  floor:94,over:2,slip:.25,weak:4,winB:[.005,0,5,0],winS:[.03,500,10,1],capS:50000,loseB:[.005,50],loseS:[.008,100],hold:3,every:168},

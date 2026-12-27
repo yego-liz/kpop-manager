@@ -101,3 +101,7 @@ p{margin:4px 0 8px}.dim{color:var(--dim);font-size:15px}.good{color:var(--good)}
 
 .lb{margin:10px 0 2px}.gone{opacity:.45}
 .mpg{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.mpg button{min-width:46px}.mpg span{text-align:center;padding:0 4px}
+/* 常見疑問：階段在外層，題目在裡層，答案先給一句話 */
+.faq .st{align-items:center;gap:10px}.faq .st.on{background:var(--yel)}.faq .st .no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:15px}.faq .st .nm{flex:1;min-width:0;line-height:1.3}.faq .st small{display:block;font-size:13px;color:var(--dim)}.faq .st.on small{color:var(--ink)}.faq .st i{font-style:normal;font-size:13px;background:var(--bad);color:#fff;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.faq .qs{padding:0 0 8px 14px;margin:0 0 6px 13px;border-left:3px solid var(--ink)}.faq .qs>button{display:flex;width:100%;justify-content:space-between;text-align:left;margin-bottom:6px}.faq .ans .ld{background:var(--soft);border-radius:6px;padding:8px 10px;margin:4px 0 8px;line-height:1.5}
+#md:has(.faq .st){height:100%}

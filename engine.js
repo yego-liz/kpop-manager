@@ -189,7 +189,7 @@ function weekOffers(){
   const f=gf(g),n=1+(R()<s.sk/60?1:0)+(R()<s.sk/120?1:0);
   for(let i=0;i<n;i++){
    const cat=s.focus!='all'&&R()<.8?s.focus:pick(Object.keys(D.rel));
-   G.rel[cat]=cl(G.rel[cat]+.5+s.sk*.008,0,100);if(cat=='brand'&&G.rl&&R()<AC.brand[G.rl]*(G.rel.brand>=80?.5:1)){log(`${g.n} 的一支代言被 ${pick(aces()).n} 搶走了。`);continue}
+   G.rel[cat]=cl(G.rel[cat]+.5+s.sk*.008,0,100);if(cat=='brand'&&G.rl&&aces().length&&R()<AC.brand[G.rl]*(G.rel.brand>=80?.5:1)){log(`${g.n} 的一支代言被 ${pick(aces()).n} 搶走了。`);continue}
    const c=D.jobs.filter(j=>j.cat==cat&&f>=j.min);if(!c.length)continue;
    if(R()>.45+G.rel[cat]/130+G.rep/400)continue;
    const j=R()<.65?c.sort((a,b)=>b.min-a.min)[ri(0,Math.min(2,c.length-1))]:pick(c);
@@ -435,9 +435,10 @@ const AC=D.aces,debuted=()=>G.groups.filter(g=>g.debut),
  bigSt=g=>{const q=g.qs||[g.lq||50];return sum(q)/q.length*.55+Math.log10(gf(g)+1)*11+(isBig(g)?AC.hold:0)},
  isBig=g=>!!G.rl&&(G.bg||[]).includes(g.id),
  // 第 i 家公司在第 d 天的王牌團：gen 第幾代，st 0 新人、1 巔峰、2 下滑。G.ao 是每局團名從清單第幾個開始。G.a0 是世代開始計算的月份
- aceBy=(i,d)=>{const[c,ns,c0,h]=AC.list[i],t=Math.max(0,Math.floor(d/28)-(G.a0||0))+AC.start[i],gen=Math.floor(t/AC.life),m=t%AC.life,col=(c0+gen*3)%8,o=(G.ao||[])[i]||0,n=ns[(gen+o)%ns.length],g=(i+gen)%3==2?'m':'f';return{c,n,pn:gen?ns[(gen-1+o)%ns.length]:'',col,gen,st:m<AC.rook?0:m<AC.peak?1:2,look:h.map((_,k)=>h[(k+gen)%h.length]).map((x,k)=>({h:[0,3,8,4,2][x],s:k%2,c:(x+col)%8,hs:x,g}))}},
- aceOf=d=>aceBy(Math.floor(d/28)%AC.list.length,d),aces=()=>AC.list.map((_,i)=>aceBy(i,G.day)),
- aceAt=d=>{const i=Math.floor(d/28)-Math.floor(G.day/28);return i>=0&&(G.rp||[])[i]?aceOf(d):null},
+ // 公司被收購後由別家接手，記在 G.at[i]：[{c 接手的公司，空字串是沒有公司能接, m 從哪個月起, g 從第幾代起}]
+ aceBy=(i,d)=>{const[c0n,ns,c0,h]=AC.list[i],M=Math.floor(d/28),X=(G.at?.[i]||[]).filter(x=>x.m<=M).pop(),c=X?X.c:c0n,t=X?M-X.m:Math.max(0,M-(G.a0||0))+AC.start[i],gen=Math.floor(t/AC.life)+(X?X.g:0),m=t%AC.life,col=(c0+gen*3)%8,o=(G.ao||[])[i]||0,n=ns[(gen+o)%ns.length],g=(i+gen)%3==2?'m':'f';return{c,n,pn:gen?ns[(gen-1+o)%ns.length]:'',col,gen,st:m<AC.rook?0:m<AC.peak?1:2,look:h.map((_,k)=>h[(k+gen)%h.length]).map((x,k)=>({h:[0,3,8,4,2][x],s:k%2,c:(x+col)%8,hs:x,g}))}},
+ aceOf=d=>aceBy(Math.floor(d/28)%AC.list.length,d),aces=()=>AC.list.map((_,i)=>aceBy(i,G.day)).filter(a=>a.c),
+ aceAt=d=>{const i=Math.floor(d/28)-Math.floor(G.day/28);return i>=0&&(G.rp||[])[i]&&aceOf(d).c?aceOf(d):null},
  aceWant=()=>G.ended?3+Math.min(2,Math.floor((G.day-(G.endD||G.day))/672)):G.office<3?0:rank()<=3?2:rank()<=10?1:0;
 function aceNow(){if(!G.rp?.[0])return 0;if(!G.rb){const l=debuted();if(l.length){const m=Math.max(...l.map(aceSt));G.rb=G.rl?m-AC.need[G.rl]:Math.max(AC.floor,m+AC.over);G.rb=Math.max(88.1,G.rb+AC.st[aceOf(G.day).st]-Math.min(AC.loseN,G.lose||0)*AC.lose)}}return G.rb||0}
 // 小團的逆襲運氣：前期都有，之後只給粉絲不到最強團四分之一的團
@@ -452,11 +453,20 @@ function clash(g,P,s,need,f){const win=s>need,big=isBig(g),a=aceOf(G.day);let nf
 // 打歌期每週排名日有幾週撞到王牌團
 function clashOf(o,wait=0){const T=D.types[o.type],d0=G.day+wait+Math.ceil(T.days/5)*5,l=[];for(let d=d0+1;d<=d0+T.promo*7;d++)if(d%7==6)l.push([d,aceAt(d)]);return{d0,d1:d0+T.promo*7,n:l.length,hit:l.filter(x=>x[1])}}
 function clashFree(o){for(let w=1;w<=84;w++)if(!clashOf(o,w).hit.length)return w;return 0}
+// 王牌團所屬公司被收購：舊團解散，排行榜上最大、還沒有王牌團的公司推出新團。回傳換團的內容給視窗用
+const aceHeir=()=>{const M=(Math.floor(G.day/28)+1)*28,has=AC.list.map((_,j)=>aceBy(j,M).c);return G.rivals.filter(r=>!has.includes(r.n)).sort((a,b)=>b.v-a.v)[0]};
+function aceMove(i){const M=Math.floor(G.day/28),L=AC.list.length,o=aceBy(i,(M+1)*28),r=aceHeir(),now=M%L==i&&G.rp?.[0]?1:0;
+ (G.at=G.at||AC.list.map(()=>[]))[i].push({c:r?.n||'',m:M+now,g:o.gen+1});
+ const on=[1,2,3,4].filter(k=>(M+k)%L==i&&G.rp?.[k]),vs=G.vs?.[o.n]||null;if(!r)on.forEach(k=>G.rp[k]=0);
+ G.av=(G.av||[]).filter(n=>n!=o.n);if(G.vs)delete G.vs[o.n];const n=r?aceBy(i,(M+now)*28).n:'';if(n&&on.length)G.av.push(n);
+ log(`${o.c}的王牌團 ${o.n} 解散${r?`，${r.n}推出新王牌團 ${n}`:'，沒有公司能接手'}。`,'info');return{i,oc:o.c,o:o.n,c:r?.n||'',n,vs,d0:(M+now)*28,d:r&&on.length?(M+on[0])*28:0}}
+// 找出公司已經被收購的王牌團，全部換手
+function aceMoves(){const M=(Math.floor(G.day/28)+1)*28,l=[];AC.list.forEach((_,i)=>{const c=aceBy(i,M).c;if(c&&G.subs.some(s=>s.n==c))l.push(aceMove(i))});if(l.length)push({k:'acemv',l})}
 function aceStep(){if(G.ended&&!G.endD)G.endD=G.day;if(aceWant()>(G.rl||0)&&G.day-(G.rd??-999)>=168){G.rl=(G.rl||0)+1;G.rd=G.day}
- if(G.day%28==0){const P=G.rp=G.rp||[0,0,0,0,0];P.shift();P.push(R()<(G.rl?AC.busy[G.rl]:AC.early[Math.min(2,G.office)])?1:0);G.rb=0;
+ if(G.day%28==0){const P=G.rp=G.rp||[0,0,0,0,0];P.shift();P.push(aceOf(G.day+112).c&&R()<(G.rl?AC.busy[G.rl]:AC.early[Math.min(2,G.office)])?1:0);G.rb=0;
   // 換代：新團接棒前四個月，舊團宣布解散
   const d=G.day+112,A=aceOf(d),O=aceOf(d-84),own=G.groups.some(g=>!g.ai?.on),av=G.av=G.av||[];
-  if(O.n!=A.n){G.av=av.filter(n=>n!=A.n);log(`${O.c}宣布，王牌團 ${O.n} 將解散。`,'info');if(own&&(av.includes(O.n)||G.vs?.[O.n]))push({k:'aceend',d,last:P[1]?1:0,vs:G.vs?.[O.n]||null});if(G.vs)delete G.vs[O.n]}
+  if(A.c&&O.n!=A.n){G.av=av.filter(n=>n!=A.n);log(`${O.c}宣布，王牌團 ${O.n} 將解散。`,'info');if(own&&(av.includes(O.n)||G.vs?.[O.n]))push({k:'aceend',d,last:P[1]?1:0,vs:G.vs?.[O.n]||null});if(G.vs)delete G.vs[O.n]}
   if(P[4]){const nw=A.gen>0&&!A.st&&!G.av.includes(A.n);if(!G.av.includes(A.n))G.av.push(A.n);log(`${A.c}預告：${nw?'新王牌團 ':''}${A.n} 將在 ${date(d).m} 月${nw?'出道':'回歸'}。`,'info');if(own)push({k:'aceann',d,nw})}}
  if(G.day%336==252)G.ra=G.rl?D.awards.map(a=>a.id).sort(()=>R()-.5).slice(0,G.rl>2?5:3):[]}
 function bigStep(){const l=debuted().sort((a,b)=>bigSt(b)-bigSt(a)),n=!G.rl||!l.length?0:l.length<4?1:l.length<6?2:3,old=G.bg||[],c=old.filter(id=>l.some(g=>g.id==id)),first=!!G.rl&&!G.bg;
@@ -465,7 +475,7 @@ function bigStep(){const l=debuted().sort((a,b)=>bigSt(b)-bigSt(a)),n=!G.rl||!l.
   G.bg=nw;const up=nw.filter(i=>!old.includes(i)),dn=c.filter(i=>!nw.includes(i));if(up.length||dn.length)push({k:'bigre',up,dn,first});if(nw.length)log(`公司內排名更新：大團是 ${nw.map(i=>grp(i).n).join('、')}。`,'info')}
  else if(G.rl){for(const g of l)if(c.length<n&&!c.includes(g.id))c.push(g.id);G.bg=c}}
 // 年末大賞被王牌團盯上時，只提高公司得分最高那團的門檻
-function aceAw(A){if(!(G.ra||[]).includes(A.id)||!G.rl)return null;const l=G.groups.filter(g=>g.debut&&g.yq.length&&gf(g)>=A.min).map(g=>[g.id,awScore(g,A)]).sort((a,b)=>b[1]-a[1]);return l.length?{id:l[0][0],n:l[0][1]-AC.aw[G.rl]}:null}
+function aceAw(A){if(!(G.ra||[]).includes(A.id)||!G.rl||!aces().length)return null;const l=G.groups.filter(g=>g.debut&&g.yq.length&&gf(g)>=A.min).map(g=>[g.id,awScore(g,A)]).sort((a,b)=>b[1]-a[1]);return l.length?{id:l[0][0],n:l[0][1]-AC.aw[G.rl]}:null}
 const aceAwN=(q,g)=>q?.id==g.id?q.n:0;
 function week(){aceStep();bigStep();
  for(const g of G.groups)if(g.ai?.on)aiWeek(g);
@@ -547,7 +557,7 @@ const megaCost=x=>Math.round(x.c*2.3**mg(x.id));
 function megaUp(id){const x=D.mega.find(m=>m.id==id),c=megaCost(x);if(G.office+1<x.o)return'據點等級不足';if(mg(id)>=10)return'已是最高級';if(!pay(c,'大型事業'))return'資金不足';const m=G.mega[id]=G.mega[id]||{lv:0,inv:0};m.lv++;m.inv+=c;log(`${x.n}升到 ${m.lv} 級。`,'good');return''}
 const buyCost=r=>Math.round(r.v*1.4);
 const buyWait=()=>Math.max(0,(G.buyCd||0)-G.day);
-function buyout(n){const r=G.rivals.find(x=>x.n==n);if(!r)return'';if(G.office<3)return'搬進江南辦公大樓後才能收購';if(buyWait())return`上一筆併購整合中，還要 ${buyWait()} 天`;if(r.v>value()*.5)return'對方規模太大';if(!pay(buyCost(r),'收購'))return'資金不足';G.rivals=G.rivals.filter(x=>x!=r);G.subs.push({n:r.n,v:r.v});G.buyCd=G.day+168;log(`收購${r.n}，納為旗下廠牌！`,'good');return''}
+function buyout(n){const r=G.rivals.find(x=>x.n==n);if(!r)return'';if(G.office<3)return'搬進江南辦公大樓後才能收購';if(buyWait())return`上一筆併購整合中，還要 ${buyWait()} 天`;if(r.v>value()*.5)return'對方規模太大';if(!pay(buyCost(r),'收購'))return'資金不足';G.rivals=G.rivals.filter(x=>x!=r);G.subs.push({n:r.n,v:r.v});G.buyCd=G.day+168;log(`收購${r.n}，納為旗下廠牌！`,'good');aceMoves();return''}
 function month(){
  const f=fans(),kc=1-(PL('save')?.c||0),kf=1-(PL('fan')?.m||0);
  money(-sum(G.staff.map(wage))*kc,'員工薪資');money(-D.offices[G.office].rent*kc,'租金水電');
@@ -633,6 +643,8 @@ function migrate(g){G=g;rename(g);if(g.a0==null)g.a0=Math.floor(g.day/28);
  g.queue=g.queue.filter(q=>q.k!='award'||!q.list.some(a=>a.n));if(g.v==1){g.v=2;const old=g.rooms.filter(Boolean);Object.assign(g,{rooms:[],deco:[],sp:30,cmb:[],seen:{},evl:[],tips:{},tut:-1});for(const o of old){const s=findSpot(o.t);if(s)g.rooms.push({t:o.t,lv:o.lv,...s});else g.money+=roomCost(o.t,0)}g.queue=g.queue.filter(q=>q.k!='choice'||q.ev=='renew'||q.ev=='army');scan(true)}
  for(const a of[...g.artists,...g.cands])if(a.real){const r=ROSTER.find(r=>r.n==a.n);if(r)a.look=lookOf(r)}recast();
  g.hof=g.hof||[];for(const x of g.groups){if(!x.peak)x.peak=RG.reduce((s,k)=>s+x.fans[k],0);if(!x.best){const l=g.releases.filter(r=>r.gid==x.id).sort((a,b)=>b.copies-a.copies)[0];if(l)x.best={t:l.t,copies:l.copies,q:l.q,day:l.day}}}
+ // 之前收購過王牌團的公司，補上接手
+ aceMoves();
  return g}
 function upOffice(){const o=D.offices[G.office+1];if(!o)return'已是最大據點';if(fans()<o.fans)return`總粉絲要達到 ${num(o.fans)} 才能搬家`;if(!pay(o.c,'據點'))return'資金不足';G.office++;push({k:'move',t:`搬進${o.n}！`,x:`地圖變大了，設施最多 ${o.rooms} 間，可容納 ${o.staff} 名員工、${o.tr} 名藝人與 ${maxGrp()} 個團體。`});log(`公司搬進${o.n}！`,'good');return''}
 function strat(id){const s=D.strats.find(x=>x.id==id);if(G.st[id])return'';if(fans()<s.fans)return'粉絲數不足';if(!pay(s.c,'經營戰略'))return'資金不足';if(id=='ipo'){const v=value()*.15;money(v,'上市募資');G.inc-=Math.round(v);G.rep=cl(G.rep+10,0,100)}if(id=='virtual')G.rep=cl(G.rep-5,0,100);G.st[id]=G.day;log(`啟動經營戰略：${s.n}。`,'good');return''}
@@ -645,6 +657,6 @@ function repay(n){n=Math.max(0,Math.min(n,G.loan,G.money));G.loan-=n;G.money-=n}
 // ---- 格式 ----
 const num=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 億':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:1)+' 萬':Math.round(n).toLocaleString('en-US')};
 const fmt=n=>{const a=Math.abs(n);return a>=1e8?+(n/1e8).toFixed(2)+' 兆':a>=1e4?+(n/1e4).toFixed(a>=1e6?0:a>=1e5?1:2)+' 億':Math.round(n).toLocaleString('en-US')+' 萬'};
-return{optTxt,rtWait,byeOff,byePlan,farewell,museum,exN,BYE,news,newName,aceBy,aces,isBig,bigSt,bigNext:()=>(G.bgd||0)+AC.every,aceAw,aceAwN,aceOf,aceAt,clashOf,clashFree,aceStep,bigStep,polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,sinNeed,full,repSet,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awReco,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,offerDay,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,optOff,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
+return{aceHeir,optTxt,rtWait,byeOff,byePlan,farewell,museum,exN,BYE,news,newName,aceBy,aces,isBig,bigSt,bigNext:()=>(G.bgd||0)+AC.every,aceAw,aceAwN,aceOf,aceAt,clashOf,clashFree,aceStep,bigStep,polOn,setPol,crisisOk,crisisHold,crisisLeft,crisisNeed,crisisPay,tourVs,tourOff,tourPlan,startTour,hofOf,SIN,sinNeed,full,repSet,pushCost,restCost,restWait,restGrp,careK,langAvg,langK,RMAX,quad,fresh,crew,MAXM,scale,mg,asset,taxOf,tgtCost,tgtP,sendTarget,taskN,topOf,setAi,aiOk,awOpen,awGroups,awDims,awOdds,awIn,awN,awToggle,awAuto,awReco,awRookie,megaCost,megaUp,buyCost,buyWait,buyout,get G(){return G},set G(x){G=x},set fx(f){fx=f},create,tick,date,fans,gf,rank,value,rev12,art,grp,stf,mem,live,roomLv,roleSk,activity,schedOf,sendScout,sign,signFee,dropCands,release,REL,recruit,hire,fire,study,studyCost,mgrAct,favor,favOff,FAV_MIN,FAV_COST,wage,offerDay,accept,reject,mkGroup,maxGrp,gtype,positions,disband,DIS_STR,projCost,startProj,startShow,showCost,demand,resolve,optOff,hints,size,dims,isDeco,things,fits,findSpot,near,scan,moveTo,sellObj,lesson,lesCost,migrate,build,upRoom,roomCost,upOffice,strat,borrowMax,borrow,repay,num,fmt,pscore,cl,log}
 })();
 if(typeof module!='undefined')module.exports=E;
